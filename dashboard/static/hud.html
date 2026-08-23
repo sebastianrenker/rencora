@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>RENCORA HUD</title>
+<style>
+  :root{
+    --cyan:#39e6ff; --teal:#00ffc8; --warn:#ff5b6e; --dim:#7fb9c9;
+    --panel:rgba(6,20,26,.34); --line:rgba(57,230,255,.55);
+    --glow:0 0 8px rgba(57,230,255,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;
+    font-family:ui-monospace,"SFMono-Regular","Consolas","Courier New",monospace;
+    color:var(--cyan);-webkit-user-select:none;user-select:none}
+  #cam,#backdrop{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+  #cam{transform:scaleX(-1)} /* Frontkamera gespiegelt; wird per JS ggf. zurueckgesetzt */
+  #backdrop{background:
+     radial-gradient(120% 80% at 50% 15%,#062028 0%,#020a0d 55%,#000 100%);
+     display:flex;align-items:center;justify-content:center}
+  #backdrop span{color:var(--dim);letter-spacing:.3em;font-size:12px;opacity:.6}
+  .hud{position:fixed;inset:0;pointer-events:none;z-index:5;
+    text-shadow:var(--glow)}
+  /* Rasterschleier + Vignette + Scanline */
+  .grid{position:fixed;inset:0;z-index:2;opacity:.10;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:44px 44px}
+  .vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 50%,transparent 58%,rgba(0,0,0,.72) 100%)}
+  .scan{position:fixed;left:0;right:0;height:120px;z-index:4;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(57,230,255,.10),transparent);
+    animation:scan 5.5s linear infinite}
+  @keyframes scan{0%{top:-120px}100%{top:100%}}
+
+  /* Eck-Winkel */
+  .corner{position:fixed;width:54px;height:54px;z-index:6;border:2px solid var(--cyan);
+    filter:drop-shadow(var(--glow));opacity:.9}
+  .corner.tl{top:16px;left:16px;border-right:0;border-bottom:0}
+  .corner.tr{top:16px;right:16px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:16px;left:16px;border-right:0;border-top:0}
+  .corner.br{bottom:16px;right:16px;border-left:0;border-top:0}
+
+  /* Kopfzeile */
+  .top{position:fixed;top:22px;left:0;right:0;z-index:7;display:flex;
+    justify-content:center;gap:14px;align-items:center;font-size:13px;letter-spacing:.24em}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);
+    box-shadow:0 0 10px var(--teal);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .top .sep{color:var(--dim);opacity:.5}
+
+  /* Panels */
+  .panel{position:fixed;z-index:7;background:var(--panel);border:1px solid var(--line);
+    border-radius:6px;padding:10px 12px;min-width:158px;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    box-shadow:inset 0 0 18px rgba(57,230,255,.10),0 0 14px rgba(0,0,0,.35)}
+  .panel h4{font-size:10px;letter-spacing:.28em;color:var(--dim);font-weight:600;
+    margin-bottom:8px;display:flex;justify-content:space-between}
+  .row{display:flex;justify-content:space-between;font-size:12px;margin:4px 0;color:var(--cyan)}
+  .row b{color:#eaffff;font-weight:600}
+  .row.warn b{color:var(--warn)}
+  .bar{height:4px;background:rgba(57,230,255,.14);border-radius:2px;margin-top:3px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--cyan));
+    box-shadow:0 0 8px var(--cyan)}
+  .left{left:18px;top:50%;transform:translateY(-50%)}
+  .right{right:18px;top:50%;transform:translateY(-50%);text-align:left}
+  .muted{color:var(--dim);font-size:11px}
+  ul.list{list-style:none;font-size:11.5px;max-width:210px}
+  ul.list li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0}
+  ul.list li::before{content:"› ";color:var(--teal)}
+
+  /* Zentrales Reticle */
+  .reticle{position:fixed;top:50%;left:50%;width:220px;height:220px;z-index:6;
+    transform:translate(-50%,-50%);opacity:.9}
+  .reticle svg{width:100%;height:100%;filter:drop-shadow(var(--glow))}
+  .spin{transform-origin:110px 110px;animation:spin 14s linear infinite}
+  .spin.rev{animation-duration:9s;animation-direction:reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Schwebender Draht-Wuerfel (Hologramm) */
+  .holo{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:6;
+    width:120px;height:120px;perspective:520px}
+  .cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;
+    animation:tumble 11s linear infinite}
+  @keyframes tumble{to{transform:rotateX(360deg) rotateY(360deg)}}
+  .face{position:absolute;inset:14px;border:1px solid var(--cyan);
+    box-shadow:inset 0 0 16px rgba(57,230,255,.25),0 0 10px rgba(57,230,255,.25);
+    background:rgba(57,230,255,.045)}
+  .f1{transform:translateZ(46px)} .f2{transform:rotateY(180deg) translateZ(46px)}
+  .f3{transform:rotateY(90deg) translateZ(46px)} .f4{transform:rotateY(-90deg) translateZ(46px)}
+  .f5{transform:rotateX(90deg) translateZ(46px)} .f6{transform:rotateX(-90deg) translateZ(46px)}
+  .holo .core{position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px;
+    border-radius:50%;background:radial-gradient(var(--teal),transparent 70%);
+    box-shadow:0 0 26px var(--teal);animation:pulse 2.4s ease-in-out infinite}
+
+  /* Fusszeile */
+  .bottom{position:fixed;bottom:20px;left:0;right:0;z-index:7;display:flex;
+    justify-content:center;gap:18px;font-size:11px;letter-spacing:.2em;color:var(--dim)}
+  .rec{color:var(--warn)} .rec::before{content:"● ";animation:pulse 1.2s infinite}
+  /* Verfolgungs-Marker (Bewegung/Gesicht) */
+  .track{position:fixed;top:0;left:0;z-index:6;width:120px;height:120px;
+    transform:translate(-50%,-50%);transition:left .12s linear,top .12s linear,
+    width .18s ease,height .18s ease,opacity .25s;pointer-events:none}
+  .track svg{width:100%;height:100%;filter:drop-shadow(var(--glow))}
+  .track .tlabel{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+    font-size:10px;letter-spacing:.22em;color:var(--teal);white-space:nowrap}
+  #err{position:fixed;left:0;right:0;bottom:44px;text-align:center;z-index:8;
+    font-size:11px;color:var(--dim)}
+  @media (max-width:520px){.panel{min-width:132px;padding:8px 9px}
+    .reticle{width:170px;height:170px}.holo{width:92px;height:92px}}
+</style>
+</head>
+<body>
+  <div id="backdrop"><span>KAMERA INAKTIV — HUD-VORSCHAU</span></div>
+  <video id="cam" autoplay playsinline muted></video>
+
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <div class="vignette"></div>
+
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+
+  <div class="top">
+    <span class="dot"></span><span>RENCORA</span>
+    <span class="sep">//</span><span id="state">ONLINE</span>
+    <span class="sep">//</span><span id="clock">--:--:--</span>
+  </div>
+
+  <canvas id="proc" width="96" height="72" style="display:none"></canvas>
+  <div class="track" id="track" style="opacity:0">
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor">
+      <path d="M8 24 V8 H24 M76 8 H92 V24 M92 76 V92 H76 M24 92 H8 V76" stroke-width="3"/>
+      <circle cx="50" cy="50" r="4" fill="currentColor" stroke="none"/>
+    </svg>
+    <span class="tlabel" id="tlabel">TRACK</span>
+  </div>
+
+  <div class="hud">
+    <div class="reticle">
+      <svg viewBox="0 0 220 220" fill="none" stroke="currentColor">
+        <circle class="spin" cx="110" cy="110" r="86" stroke-width="1" stroke-dasharray="4 10"/>
+        <circle class="spin rev" cx="110" cy="110" r="64" stroke-width="1" stroke-dasharray="30 14"/>
+        <circle cx="110" cy="110" r="30" stroke-width="1" opacity=".8"/>
+        <path d="M110 60 v18 M110 142 v18 M60 110 h18 M142 110 h18" stroke-width="1.5"/>
+        <circle cx="110" cy="110" r="3" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+
+    <div class="holo"><div class="cube">
+      <div class="face f1"></div><div class="face f2"></div><div class="face f3"></div>
+      <div class="face f4"></div><div class="face f5"></div><div class="face f6"></div>
+      <div class="core"></div>
+    </div></div>
+
+    <div class="panel left">
+      <h4><span>TELEMETRIE</span><span id="sig">◊</span></h4>
+      <div class="row"><span>SIGNAL</span><b id="signal">98%</b></div>
+      <div class="bar"><i id="signalbar" style="width:98%"></i></div>
+      <div class="row"><span>SYNC</span><b id="sync">LOCK</b></div>
+      <div class="row"><span>TOOLS</span><b id="tools">–</b></div>
+      <div class="row"><span>MODUS</span><b>ASSIST</b></div>
+    </div>
+
+    <div class="panel right">
+      <h4><span>RENCORA STATUS</span><span id="beat">●</span></h4>
+      <div class="row"><span>AUFGABEN</span><b id="tasks">–</b></div>
+      <div class="row warn"><span>EREIGNISSE</span><b id="events">–</b></div>
+      <div class="muted" style="margin:6px 0 2px">AKTUELL</div>
+      <ul class="list" id="tasklist"><li class="muted">lade…</li></ul>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <span class="rec">REC</span>
+    <span id="coord">X 000.0  Y 000.0  Z 000.0</span>
+    <span>RENKER INDUSTRIES</span>
+  </div>
+  <div id="err"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ── Uhr ──────────────────────────────────────────────────────────────────
+  function tick(){
+    var d = new Date();
+    $("clock").textContent = d.toLocaleTimeString();
+    var t = d.getTime()/1000;
+    $("coord").textContent =
+      "X " + (Math.sin(t/3)*180+180).toFixed(1) +
+      "  Y " + (Math.cos(t/4)*180+180).toFixed(1) +
+      "  Z " + (Math.sin(t/5)*90+90).toFixed(1);
+    var s = 90 + Math.round(Math.sin(t)*4 + 5);   // dekorativer Signalwert
+    $("signal").textContent = s + "%";
+    $("signalbar").style.width = s + "%";
+  }
+  setInterval(tick, 200); tick();
+
+  // ── Kamera ───────────────────────────────────────────────────────────────
+  var cam = $("cam");
+  function startCam(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      $("err").textContent = "Kamera nicht verfuegbar — HUD-Vorschau aktiv."; return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ ideal:"environment" } }, audio:false
+    }).then(function(stream){
+      cam.srcObject = stream;
+      $("backdrop").style.display = "none";
+      // Rueckkamera nicht spiegeln
+      var vtrack = stream.getVideoTracks()[0];
+      var facing = vtrack && vtrack.getSettings ? vtrack.getSettings().facingMode : null;
+      if(facing === "environment"){ cam.style.transform = "none"; }
+      cam.onloadedmetadata = function(){
+        startTracking(cam.style.transform !== "none");
+      };
+    }).catch(function(){
+      $("err").textContent = "Kamerazugriff verweigert — HUD-Vorschau aktiv.";
+    });
+  }
+  startCam();
+
+  // ── Objekt-/Bewegungs-Verfolgung (browser-nativ, ohne Fremd-Modelle) ─────
+  var tEl = $("track"), tLabel = $("tlabel"), proc = $("proc");
+  var pctx = proc.getContext("2d", { willReadFrequently:true });
+  var prev = null, tx = 0.5, ty = 0.5, busy = false, mirrored = true, faceDet = null;
+  if(window.FaceDetector){
+    try { faceDet = new FaceDetector({ fastMode:true, maxDetectedFaces:1 }); }
+    catch(e){ faceDet = null; }
+  }
+  function coverMap(nx, ny){
+    var vw = cam.videoWidth||1, vh = cam.videoHeight||1;
+    var W = window.innerWidth, H = window.innerHeight;
+    var scale = Math.max(W/vw, H/vh), dw = vw*scale, dh = vh*scale;
+    var x = (W-dw)/2 + nx*dw, y = (H-dh)/2 + ny*dh;
+    if(mirrored) x = W - x;
+    return [x, y];
+  }
+  function place(nx, ny, sizePx, label){
+    var p = coverMap(nx, ny);
+    tEl.style.left = p[0]+"px"; tEl.style.top = p[1]+"px";
+    tEl.style.width = sizePx+"px"; tEl.style.height = sizePx+"px";
+    tLabel.textContent = label; tEl.style.opacity = "0.95";
+    $("sync").textContent = "TRACK";
+  }
+  function lost(){ tEl.style.opacity = "0"; $("sync").textContent = "SCAN"; }
+  function detectFace(){
+    return faceDet.detect(cam).then(function(faces){
+      if(!faces || !faces.length) return false;
+      var b = faces[0].boundingBox, vw = cam.videoWidth||1, vh = cam.videoHeight||1;
+      place((b.x+b.width/2)/vw, (b.y+b.height/2)/vh,
+            Math.min(Math.max(90,(b.width/vw)*window.innerWidth*1.3),320), "GESICHT");
+      return true;
+    }).catch(function(){ return false; });
+  }
+  function detectMotion(){
+    var sw = proc.width, sh = proc.height;
+    try { pctx.drawImage(cam, 0, 0, sw, sh); } catch(e){ return false; }
+    var cur = pctx.getImageData(0,0,sw,sh).data;
+    if(!prev){ prev = cur.slice(0); return false; }
+    var sx=0, sy=0, w=0, thr=34;
+    for(var y=0;y<sh;y++) for(var x=0;x<sw;x++){
+      var i=(y*sw+x)*4;
+      var d=Math.abs(cur[i]-prev[i])+Math.abs(cur[i+1]-prev[i+1])+Math.abs(cur[i+2]-prev[i+2]);
+      if(d>thr){ sx+=x; sy+=y; w++; }
+    }
+    prev = cur.slice(0);
+    if(w < sw*sh*0.015) return false;
+    var nx=(sx/w)/sw, ny=(sy/w)/sh;
+    tx += (nx-tx)*0.35; ty += (ny-ty)*0.35;
+    place(tx, ty, 132, "BEWEGUNG");
+    return true;
+  }
+  function tickTrack(){
+    if(!(cam.readyState>=2 && cam.videoWidth)) return;
+    if(faceDet){
+      if(busy) return; busy = true;
+      detectFace().then(function(ok){ busy=false; if(!ok && !detectMotion()) lost(); });
+    } else if(!detectMotion()){
+      lost();
+    }
+  }
+  function startTracking(isMirrored){
+    mirrored = isMirrored; prev = null;
+    setInterval(tickTrack, 110);
+  }
+
+  // ── Live-Status vom Server (auth-geschuetzt) ─────────────────────────────
+  var token = null;
+  try { token = sessionStorage.getItem("rencora_token"); } catch(e){}
+  function authFetch(url){
+    var opts = token ? { headers:{ "Authorization":"Bearer "+token } } : {};
+    return fetch(url, opts).then(function(r){ return r.ok ? r.json() : null; });
+  }
+  function refresh(){
+    authFetch("/api/status").then(function(s){
+      if(!s) return;
+      if("tools" in s) $("tools").textContent = s.tools;
+      if("open_tasks" in s) $("tasks").textContent = s.open_tasks;
+      if("open_events" in s){
+        $("events").textContent = s.open_events;
+        $("events").parentNode.style.opacity = s.open_events ? "1" : ".7";
+      }
+      $("state").textContent = s.online ? "ONLINE" : "OFFLINE";
+    }).catch(function(){});
+    authFetch("/api/tasks").then(function(d){
+      if(!d || !d.tasks) return;
+      var ul = $("tasklist");
+      if(!d.tasks.length){ ul.innerHTML = '<li class="muted">keine offenen Aufgaben</li>'; return; }
+      ul.innerHTML = d.tasks.slice(0,4).map(function(t){
+        return "<li>#"+t.id+" "+(t.title||"").replace(/[<>]/g,"")+"</li>"; }).join("");
+    }).catch(function(){});
+  }
+  refresh(); setInterval(refresh, 3000);
+
+  // Tippen = Vollbild (Handy)
+  document.body.addEventListener("click", function(){
+    var el = document.documentElement;
+    if(el.requestFullscreen) el.requestFullscreen().catch(function(){});
+  });
+})();
+</script>
+</body>
+</html>

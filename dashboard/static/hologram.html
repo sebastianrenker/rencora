@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>RENCORA Hologramm</title>
+<style>
+  :root{ --cyan:#39e6ff; --teal:#00ffc8; --dim:#7fb9c9;
+    --panel:rgba(6,20,26,.42); --line:rgba(57,230,255,.55); --glow:0 0 8px rgba(57,230,255,.55); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#01070a;overflow:hidden;color:var(--cyan);
+    font-family:ui-monospace,"Consolas","Courier New",monospace;-webkit-user-select:none;user-select:none}
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s;transform:scaleX(-1)}
+  #cam.on{opacity:.85}
+  #gl{position:fixed;inset:0;z-index:2;touch-action:none}
+  .grid{position:fixed;inset:0;z-index:1;opacity:.08;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:44px 44px}
+  .vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(120% 100% at 50% 45%,transparent 60%,rgba(0,0,0,.7) 100%)}
+  .corner{position:fixed;width:48px;height:48px;z-index:6;border:2px solid var(--cyan);filter:drop-shadow(var(--glow));opacity:.85}
+  .corner.tl{top:14px;left:14px;border-right:0;border-bottom:0}
+  .corner.tr{top:14px;right:14px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:14px;left:14px;border-right:0;border-top:0}
+  .corner.br{bottom:14px;right:14px;border-left:0;border-top:0}
+  .top{position:fixed;top:18px;left:0;right:0;z-index:7;text-align:center;font-size:13px;letter-spacing:.24em;text-shadow:var(--glow)}
+  .top b{color:var(--teal)}
+  .bar{position:fixed;bottom:16px;left:0;right:0;z-index:8;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+  .bar button{background:var(--panel);border:1px solid var(--line);color:var(--cyan);
+    font:inherit;font-size:12px;letter-spacing:.12em;padding:9px 12px;border-radius:5px;cursor:pointer;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:var(--glow)}
+  .bar button:hover{border-color:var(--cyan);color:#eaffff}
+  .bar button.active{background:rgba(57,230,255,.18);color:#eaffff;border-color:var(--cyan)}
+  #hint{position:fixed;top:44px;left:0;right:0;z-index:7;text-align:center;font-size:11px;color:var(--dim);letter-spacing:.12em}
+  #status{position:fixed;left:16px;bottom:64px;z-index:8;font-size:11px;color:var(--dim);letter-spacing:.1em}
+  #drop{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;
+    background:rgba(1,10,14,.7);border:2px dashed var(--cyan);color:var(--cyan);font-size:16px;letter-spacing:.2em}
+  #drop.show{display:flex}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+  <video id="cam" autoplay playsinline muted></video>
+  <div class="grid"></div>
+  <canvas id="gl"></canvas>
+  <canvas id="proc" width="96" height="72" style="display:none"></canvas>
+  <div class="vignette"></div>
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+
+  <div class="top">RENCORA <b>HOLOGRAMM</b></div>
+  <div id="hint">Ziehen = drehen · Rad/Kneifen = skalieren · Modell laden für eigenes 3D-Objekt</div>
+  <div id="status">bereit</div>
+
+  <div class="bar">
+    <button id="btnLoad">MODELL LADEN</button>
+    <button id="btnSpin" class="active">AUTO-DREH</button>
+    <button id="btnWire">GITTER</button>
+    <button id="btnCam">KAMERA</button>
+    <button id="btnHand">HANDSTEUERUNG</button>
+    <button id="btnReset">RESET</button>
+  </div>
+  <div id="drop">3D-MODELL HIER ABLEGEN (.glb .gltf .obj)</div>
+  <input type="file" id="file" accept=".glb,.gltf,.obj">
+
+  <script src="/static/vendor/three.min.js"></script>
+  <script src="/static/vendor/OrbitControls.js"></script>
+  <script src="/static/vendor/GLTFLoader.js"></script>
+  <script src="/static/vendor/OBJLoader.js"></script>
+  <script>
+  (function(){
+    "use strict";
+    if(!window.THREE){ document.getElementById("status").textContent="3D-Bibliothek nicht geladen"; return; }
+    var $ = function(id){ return document.getElementById(id); };
+    var CY = 0x39e6ff, TE = 0x00ffc8;
+
+    var renderer = new THREE.WebGLRenderer({ canvas:$("gl"), antialias:true, alpha:true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(0, 1.2, 4.2);
+
+    scene.add(new THREE.AmbientLight(0x224455, 1.2));
+    var key = new THREE.PointLight(CY, 1.5, 50); key.position.set(3,5,4); scene.add(key);
+    var rim = new THREE.PointLight(TE, 1.0, 50); rim.position.set(-4,2,-3); scene.add(rim);
+
+    var grid = new THREE.GridHelper(20, 40, CY, 0x08323f);
+    grid.material.transparent = true; grid.material.opacity = 0.35; grid.position.y = -1.4; scene.add(grid);
+
+    // Rotierender Sockelring
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.02, 8, 80),
+      new THREE.MeshBasicMaterial({ color:CY, transparent:true, opacity:0.7 }));
+    ring.rotation.x = Math.PI/2; ring.position.y = -1.35; scene.add(ring);
+
+    var holo = new THREE.Group(); scene.add(holo);
+    var wireOn = false;
+
+    function clearHolo(){ while(holo.children.length) holo.remove(holo.children[0]); }
+
+    function holoMaterial(){
+      return new THREE.MeshStandardMaterial({ color:0x0a2a33, emissive:CY,
+        emissiveIntensity:0.6, metalness:0.2, roughness:0.35,
+        transparent:true, opacity:0.55, side:THREE.DoubleSide });
+    }
+
+    function applyHolo(root){
+      root.traverse(function(o){
+        if(o.isMesh){
+          o.material = holoMaterial();
+          var edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(o.geometry, 25),
+            new THREE.LineBasicMaterial({ color:CY, transparent:true, opacity:0.9 }));
+          edges.visible = true; edges.userData.isWire = true; o.add(edges);
+        }
+      });
+    }
+
+    function fit(root){
+      var box = new THREE.Box3().setFromObject(root);
+      var size = box.getSize(new THREE.Vector3());
+      var center = box.getCenter(new THREE.Vector3());
+      var maxDim = Math.max(size.x, size.y, size.z) || 1;
+      var s = 2.2 / maxDim;
+      root.scale.setScalar(s);
+      root.position.sub(center.multiplyScalar(s));
+    }
+
+    function setModel(obj){
+      clearHolo();
+      applyHolo(obj);
+      fit(obj);
+      holo.add(obj);
+      setWire(wireOn);
+      $("status").textContent = "Modell geladen";
+    }
+
+    function defaultModel(){
+      var g = new THREE.IcosahedronGeometry(1.2, 1);
+      var m = new THREE.Mesh(g, holoMaterial());
+      setModel(m);
+      $("status").textContent = "bereit — Standard-Hologramm";
+    }
+
+    function setWire(on){
+      wireOn = on;
+      holo.traverse(function(o){ if(o.isMesh) o.visible = true; });
+      holo.traverse(function(o){ if(o.userData.isWire) o.material.opacity = on ? 1.0 : 0.35; });
+      $("btnWire").classList.toggle("active", on);
+    }
+
+    // ── Modell-Loader ────────────────────────────────────────────────────
+    var gltf = new THREE.GLTFLoader(), obj = new THREE.OBJLoader();
+    function loadFile(file){
+      $("status").textContent = "lade " + file.name + " …";
+      var name = file.name.toLowerCase(), reader = new FileReader();
+      reader.onload = function(e){
+        try{
+          if(name.endsWith(".obj")){
+            setModel(obj.parse(e.target.result));
+          } else {
+            gltf.parse(e.target.result, "", function(g){ setModel(g.scene || g.scenes[0]); },
+              function(err){ $("status").textContent = "Fehler beim Laden"; });
+          }
+        }catch(err){ $("status").textContent = "Konnte Modell nicht lesen"; }
+      };
+      if(name.endsWith(".obj")) reader.readAsText(file); else reader.readAsArrayBuffer(file);
+    }
+    $("file").addEventListener("change", function(e){ if(e.target.files[0]) loadFile(e.target.files[0]); });
+    $("btnLoad").addEventListener("click", function(){ $("file").click(); });
+
+    var dz = $("drop");
+    ["dragenter","dragover"].forEach(function(ev){ document.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add("show"); }); });
+    ["dragleave","drop"].forEach(function(ev){ document.addEventListener(ev, function(e){ e.preventDefault(); if(ev!=="dragleave"||e.clientX===0) dz.classList.remove("show"); }); });
+    document.addEventListener("drop", function(e){ e.preventDefault(); dz.classList.remove("show"); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+    // ── Steuerung: Maus/Touch (OrbitControls) ────────────────────────────
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.minDistance = 2; controls.maxDistance = 12;
+
+    var spin = true, handOn = false;
+    $("btnSpin").addEventListener("click", function(){ spin = !spin; $("btnSpin").classList.toggle("active", spin); });
+    $("btnWire").addEventListener("click", function(){ setWire(!wireOn); });
+    $("btnReset").addEventListener("click", function(){ holo.rotation.set(0,0,0); holo.position.y = 0; camera.position.set(0,1.2,4.2); controls.target.set(0,0,0); });
+
+    // ── Kamera-AR-Hintergrund ────────────────────────────────────────────
+    var cam = $("cam"), camOn = false;
+    $("btnCam").addEventListener("click", function(){
+      if(camOn){ camOn=false; cam.classList.remove("on"); if(cam.srcObject){ cam.srcObject.getTracks().forEach(function(t){t.stop();}); cam.srcObject=null; } $("btnCam").classList.remove("active"); if(handOn) toggleHand(); return; }
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ $("status").textContent="Kamera nicht verfuegbar"; return; }
+      navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:"environment"} }, audio:false }).then(function(s){
+        cam.srcObject = s; cam.classList.add("on"); camOn=true; $("btnCam").classList.add("active");
+        var f = s.getVideoTracks()[0].getSettings ? s.getVideoTracks()[0].getSettings().facingMode : null;
+        cam.style.transform = (f==="environment") ? "none" : "scaleX(-1)";
+      }).catch(function(){ $("status").textContent="Kamerazugriff verweigert"; });
+    });
+
+    // ── Handsteuerung: Bewegungs-Schwerpunkt dreht/hebt das Hologramm ─────
+    var proc = $("proc"), pctx = proc.getContext("2d", { willReadFrequently:true });
+    var prev = null, targetRotY = 0, targetLift = 0;
+    function toggleHand(){
+      if(!camOn){ $("status").textContent = "Erst Kamera aktivieren"; return; }
+      handOn = !handOn; $("btnHand").classList.toggle("active", handOn);
+      $("status").textContent = handOn ? "Handsteuerung aktiv — Hand bewegen: links/rechts dreht, hoch/runter hebt" : "Handsteuerung aus";
+      prev = null;
+    }
+    $("btnHand").addEventListener("click", toggleHand);
+    function handSample(){
+      if(!handOn || !camOn || cam.readyState<2 || !cam.videoWidth) return;
+      var sw=proc.width, sh=proc.height;
+      try{ pctx.drawImage(cam,0,0,sw,sh); }catch(e){ return; }
+      var cur = pctx.getImageData(0,0,sw,sh).data;
+      if(!prev){ prev=cur.slice(0); return; }
+      var sx=0,sy=0,w=0;
+      for(var i=0;i<cur.length;i+=4){
+        var d=Math.abs(cur[i]-prev[i])+Math.abs(cur[i+1]-prev[i+1])+Math.abs(cur[i+2]-prev[i+2]);
+        if(d>34){ var p=i/4; sx+=p%sw; sy+=Math.floor(p/sw); w++; }
+      }
+      prev=cur.slice(0);
+      if(w < sw*sh*0.02) return;
+      var nx=(sx/w)/sw, ny=(sy/w)/sh;
+      targetRotY = (nx-0.5)*Math.PI*2.2;
+      targetLift = (0.5-ny)*1.6;
+    }
+    setInterval(handSample, 110);
+
+    // ── Render-Schleife ──────────────────────────────────────────────────
+    function resize(){ var w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+    window.addEventListener("resize", resize); resize();
+
+    function animate(){
+      requestAnimationFrame(animate);
+      ring.rotation.z += 0.006;
+      if(handOn){
+        holo.rotation.y += (targetRotY - holo.rotation.y)*0.12;
+        holo.position.y += (targetLift - holo.position.y)*0.12;
+      } else if(spin){
+        holo.rotation.y += 0.006;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    defaultModel();
+    animate();
+  })();
+  </script>
+</body>
+</html>

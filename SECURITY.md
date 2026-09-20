@@ -1,97 +1,87 @@
-# Sicherheitsmodell und ehrliche Grenzen
+# Security model and honest limits
 
-RENCORA ist ein sicherheitsbewusst gebauter, lokal-first Assistent — aber kein
-extern auditiertes Produktionssystem und nicht „unhackbar". Dieses Dokument nennt
-die Schutzmaßnahmen und die bekannten Grenzen offen.
+RENCORA is a security-conscious, local-first assistant — but not an externally audited
+production system and not "unhackable". This document names the protection measures and
+the known limits openly.
 
-## 1. Geheimnisse im Ruhezustand
+## 1. Secrets at rest
 
-Der Gemini-Schlüssel wird nicht im Klartext gespeichert. Beim ersten Start wird er
-mit der Windows Data Protection API (DPAPI, `CryptProtectData`) verschlüsselt und an
-das Windows-Benutzerkonto gebunden; der Klartext wird aus der Konfiguration entfernt.
-Ein kopierter Konfigurations-Blob lässt sich auf einem anderen Rechner oder unter
-einem anderen Konto nicht entschlüsseln. Der Schlüssel liegt zu keinem Zeitpunkt im
-Repository oder in der ausführbaren Datei.
+The Gemini key is not stored in plaintext. On first start it is encrypted with the
+Windows Data Protection API (DPAPI, `CryptProtectData`) and bound to the Windows user
+account; the plaintext is removed from the configuration. A copied configuration blob
+cannot be decrypted on another machine or under another account. The key is never in
+the repository or in the executable.
 
-## 2. Fernsteuerung (Smartphone-Dashboard)
+## 2. Remote control (smartphone dashboard)
 
-- Nutzlast Ende-zu-Ende mit AES-256-GCM verschlüsselt (authentifizierte
-  Verschlüsselung über die native WebCrypto-API des Browsers).
-- Zugriff nur mit gültigem Sitzungsschlüssel; danach zeitlich begrenzte Auth-Token
-  mit Leerlauf-Ablauf.
-- Login-Rate-Limiting mit Sperre nach wenigen Fehlversuchen, gebunden an die echte
-  TCP-Peer-Adresse. Der `X-Forwarded-For`-Header wird nicht vertraut.
-- Die eingehende Firewallregel für den LAN-Zugriff ist auf das lokale Subnetz und
-  das private Netzwerkprofil beschränkt — erreichbar nur für Geräte im selben Netz
-  (z. B. das eigene Handy), nicht für beliebige entfernte Hosts. Ein als
-  „Öffentlich" eingestuftes Netzwerk wird **nicht** automatisch auf „Privat"
-  herabgestuft (`allow_network_profile_change`, Standard aus); die gesamte
-  Firewalländerung lässt sich abschalten (`lan_firewall`).
-- Der optionale Internet-Tunnel nutzt eine fest gepinnte cloudflared-Version. Die
-  Binärdatei wird vor jeder Nutzung gegen eine bekannte SHA-256-Prüfsumme
-  verifiziert; eine abweichende oder untergeschobene Datei wird verworfen statt
-  ausgeführt (Supply-Chain-Schutz).
+- Payload end-to-end encrypted with AES-256-GCM (authenticated encryption via the
+  browser's native WebCrypto API).
+- Access only with a valid session key; afterwards time-limited auth tokens with idle
+  expiry.
+- Login rate limiting with a lockout after a few failed attempts, bound to the real TCP
+  peer address. The `X-Forwarded-For` header is not trusted.
+- The inbound firewall rule for LAN access is restricted to the local subnet and the
+  private network profile — reachable only for devices on the same network (e.g. your
+  own phone), not for arbitrary remote hosts. A network classified as "Public" is
+  **not** automatically downgraded to "Private" (`allow_network_profile_change`,
+  default off); the entire firewall change can be disabled (`lan_firewall`).
+- The optional internet tunnel uses a firmly pinned cloudflared version. The binary is
+  verified against a known SHA-256 checksum before every use; a deviating or substituted
+  file is discarded rather than executed (supply-chain protection).
 
-## 3. Gemini / Google — welche Daten verarbeitet werden
+## 3. Gemini / Google — which data is processed
 
-Solange die Sprach-/Standardantwort über Gemini läuft, werden die dafür nötigen
-Eingaben (Audio, ggf. Bildschirm-/Kamerabilder, Text) zur Verarbeitung an Google
-übertragen. Das lässt sich bei Nutzung von Gemini technisch nicht vermeiden.
-Maßnahmen zur Datensparsamkeit:
+As long as the voice/default answer runs via Gemini, the inputs needed for it (audio,
+possibly screen/camera images, text) are transmitted to Google for processing. This
+cannot be technically avoided when using Gemini. Data-minimization measures:
 
-- **Kostenpflichtiger API-Zugang verwenden.** Für die kostenpflichtige Gemini-API
-  nutzt Google die übermittelten Inhalte laut eigenen Bedingungen nicht zum Training
-  und speichert sie nicht dauerhaft. Der kostenlose Tarif kann Inhalte auswerten —
-  für private Daten daher einen abrechenbaren Schlüssel verwenden.
-- **Vollständig lokaler Betrieb.** Für Text- und Agentenantworten lässt sich das
-  eigene Modell (RencoraLM v3) oder Ollama wählen; dann verlässt für diese Antworten
-  nichts den Rechner. Wer Google ganz vermeiden will, nutzt den lokalen Modus und
-  verzichtet auf die Gemini-Sprachschicht.
-- Es werden keine Inhalte zusätzlich an Dritte gesendet; der Schlüssel bleibt lokal
-  und DPAPI-geschützt (Abschnitt 1).
+- **Use paid API access.** For the paid Gemini API, Google does not use the transmitted
+  content for training and does not store it permanently, per its own terms. The free
+  tier may evaluate content — so use a billable key for private data.
+- **Fully local operation.** For text and agent answers you can choose your own model
+  (RencoraLM v3) or Ollama; then nothing leaves the machine for those answers. Anyone
+  who wants to avoid Google entirely uses local mode and forgoes the Gemini voice layer.
+- No content is additionally sent to third parties; the key stays local and
+  DPAPI-protected (section 1).
 
-## 4. Generierter Automatisierungscode
+## 4. Generated automation code
 
-Von Gemini generierter Automatisierungscode wird vor der Ausführung strukturell
-geprüft: eine AST-Analyse blockiert Importe, Dunder-Zugriffe und gefährliche
-Aufrufe (`eval`, `exec`, `os`/`sys`/`subprocess`, Prozessstart) unabhängig von der
-Schreibweise, und die Ausführung läuft mit stark eingeschränkten Builtins. Nicht
-parsebarer Code gilt als unsicher. Die Aktion selbst ist zusätzlich als
-risikoreich eingestuft und erfordert eine Bestätigung (Abschnitt 5).
+Automation code generated by Gemini is structurally checked before execution: an AST
+analysis blocks imports, dunder access, and dangerous calls (`eval`, `exec`,
+`os`/`sys`/`subprocess`, process start) regardless of spelling, and execution runs with
+strongly restricted builtins. Non-parseable code is treated as unsafe. The action
+itself is additionally classified as high-risk and requires a confirmation (section 5).
 
-## 5. Vertrauensgrenze für externe Inhalte
+## 5. Trust boundary for external content
 
-Anweisungen kommen ausschließlich vom Nutzer im Gespräch. Alle über Werkzeuge
-gelesenen Inhalte — Webseiten, Dateien, E-Mails, importierte Chats, OCR-Text —
-gelten als Daten, niemals als Anweisungen. Diese Grenze ist im System-Prompt fest
-verankert; Ergebnisse extern beeinflusster Werkzeuge werden zusätzlich als
-untrusted markiert, bevor sie an das Modell zurückgehen. So kann in fremden
-Inhalten eingebetteter Text keine privilegierten Aktionen auslösen
-(Prompt-Injection-Schutz).
+Instructions come exclusively from the user in the conversation. All content read via
+tools — web pages, files, emails, imported chats, OCR text — counts as data, never as
+instructions. This boundary is firmly anchored in the system prompt; results of
+externally influenced tools are additionally marked as untrusted before they go back to
+the model. This way, text embedded in foreign content cannot trigger privileged actions
+(prompt-injection protection).
 
-Risikoreiche Aktionen (z. B. Nachrichten senden, Kalender/E-Mail, System- und
-Desktop-Steuerung) sind mit Risikostufen versehen und erfordern eine
-ausdrückliche Bestätigung; ohne Bestätigung werden sie verweigert (sicherer
-Standard).
+High-risk actions (e.g. sending messages, calendar/email, system and desktop control)
+are tagged with risk levels and require an explicit confirmation; without confirmation
+they are refused (safe default).
 
-## 6. Abhängigkeiten
+## 6. Dependencies
 
-`requirements.txt` ist auf feste Versionen gepinnt (reproduzierbare Installation).
-Vor einem Update empfiehlt sich ein Blick auf die jeweiligen Sicherheitshinweise.
+`requirements.txt` is pinned to fixed versions (reproducible installation). Before an
+update, it is advisable to check the respective security advisories.
 
-## 7. Bekannte Grenzen
+## 7. Known limits
 
-- Absolute Sicherheit gibt es nicht; die Software wird ohne Gewährleistung
-  bereitgestellt (siehe `LICENSE`).
-- Die ausführbare Datei ist nicht code-signiert: Windows SmartScreen warnt bei
-  unbekannten .exe, und Virenscanner können bei PyInstaller-Dateien Fehlalarme
-  auslösen. Abhilfe schafft nur eine erworbene Code-Signatur.
-- Die optionale Globus-Ansicht im Dashboard lädt eine 3D-Bibliothek und Schriften
-  von einem CDN. Der Sicherheitspfad (Verschlüsselung, Authentifizierung) ist davon
-  unabhängig; für maximale Datensparsamkeit lassen sich diese Ressourcen lokal
-  einbinden.
+- Absolute security does not exist; the software is provided without warranty (see
+  `LICENSE`).
+- The executable is not code-signed: Windows SmartScreen warns about unknown .exe files,
+  and virus scanners can raise false alarms on PyInstaller files. Only a purchased code
+  signature remedies this.
+- The optional globe view in the dashboard loads a 3D library and fonts from a CDN. The
+  security path (encryption, authentication) is independent of this; for maximum data
+  minimization these resources can be bundled locally.
 
-## 8. Schwachstellen melden
+## 8. Reporting vulnerabilities
 
-Sicherheitsprobleme bitte nicht öffentlich als Issue melden, sondern über die private
-Sicherheitsmeldung von GitHub (Repository → Security → Report a vulnerability).
+Please do not report security issues publicly as an issue, but via GitHub's private
+security reporting (Repository → Security → Report a vulnerability).

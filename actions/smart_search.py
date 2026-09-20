@@ -1,16 +1,16 @@
 """
-actions/smart_search.py — Tiefe, inhaltsbasierte Dateisuche (Wunsch 2.1).
+actions/smart_search.py — deep, content-based file search (wish 2.1).
 
-"Such die Datei, in der es um die Steuererklaerung 2024 geht"
-"Finde meine Notizen zum BASI-Projekt"
+"Find the file that's about the 2024 tax return"
+"Find my notes on the BASI project"
 
-Durchsucht Dokumente/Desktop/Downloads rekursiv - nicht nur Dateinamen,
-sondern auch den INHALT von Text-Dateien (txt, md, py, json, csv, log,
-docx). Bewertet Treffer nach: Dateiname-Treffer > Inhalts-Treffer,
-mehrere Suchwoerter > eines, neuere Dateien > aeltere.
+Searches Documents/Desktop/Downloads recursively - not just file names,
+but also the CONTENT of text files (txt, md, py, json, csv, log,
+docx). Ranks hits by: file-name hit > content hit,
+multiple search words > one, newer files > older.
 
-Sicherheits-Limits: max. 4000 Dateien, max. 2 MB pro Datei, max. 20
-Sekunden - damit die Suche nie das System einfriert.
+Safety limits: max. 4000 files, max. 2 MB per file, max. 20
+seconds - so the search never freezes the system.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ _SKIP_DIRS = {"node_modules", "__pycache__", ".git", "venv", ".venv",
 def _default_roots() -> list[Path]:
     home = Path.home()
     roots = []
+    # "Dokumente" kept for German Windows installs (localized folder name).
     for name in ("Documents", "Dokumente", "Desktop", "Downloads"):
         p = home / name
         if p.is_dir():
@@ -52,20 +53,20 @@ def _read_text(path: Path) -> str:
 
 
 def _score(path: Path, words: list[str], now: float) -> tuple[float, str]:
-    """Liefert (Score, Trefferart). 0 = kein Treffer."""
+    """Returns (score, hit kind). 0 = no hit."""
     name = path.name.lower()
     name_hits = sum(1 for w in words if w in name)
     content_hits = 0
     snippet_kind = ""
 
     if name_hits:
-        snippet_kind = "Dateiname"
+        snippet_kind = "filename"
     if path.suffix.lower() in _TEXT_EXT or path.suffix.lower() == ".docx":
         text = _read_text(path).lower()
         if text:
             content_hits = sum(1 for w in words if w in text)
             if content_hits and not snippet_kind:
-                snippet_kind = "Inhalt"
+                snippet_kind = "content"
 
     if not name_hits and not content_hits:
         return 0.0, ""
@@ -85,10 +86,10 @@ def _score(path: Path, words: list[str], now: float) -> tuple[float, str]:
 
 
 def smart_search(parameters: dict, player=None) -> str:
-    """Tool-Entry-Point. query (Pflicht), folder (optional)."""
+    """Tool entry point. query (required), folder (optional)."""
     query = (parameters.get("query") or "").strip()
     if not query:
-        return "Bitte gib an, wonach ich suchen soll."
+        return "Please tell me what to search for."
     words = [w.lower() for w in query.split() if len(w) >= 3][:8]
     if not words:
         words = [query.lower()]
@@ -121,12 +122,12 @@ def smart_search(parameters: dict, player=None) -> str:
                 continue
 
     if not results:
-        return (f"Nichts zu '{query}' gefunden ({scanned} Dateien durchsucht in "
+        return (f"Nothing found for '{query}' ({scanned} files searched in "
                 f"{', '.join(str(r) for r in roots)}).")
 
     results.sort(key=lambda t: -t[0])
     top = results[:8]
-    lines = [f"{p.name} ({kind}-Treffer) - {p}" for _, p, kind in top]
-    more = f" (+{len(results)-8} weitere)" if len(results) > 8 else ""
-    return (f"{len(results)} Treffer zu '{query}'{more}, beste zuerst: "
+    lines = [f"{p.name} ({kind} hit) - {p}" for _, p, kind in top]
+    more = f" (+{len(results)-8} more)" if len(results) > 8 else ""
+    return (f"{len(results)} hits for '{query}'{more}, best first: "
             + " | ".join(lines))

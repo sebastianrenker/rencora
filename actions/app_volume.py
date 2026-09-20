@@ -1,11 +1,11 @@
 """
-actions/app_volume.py — Lautstaerkemixer auf Anwendungsebene (Windows).
+actions/app_volume.py — per-application volume mixer (Windows).
 
-Wunsch 1.1: "Feinjustierung des Lautstaerkemixers auf Anwendungsebene."
-Nutzt pycaw (bereits in requirements.txt), um die Lautstaerke einzelner
-Programme zu setzen/lesen/muten - wie der Windows-Lautstaerkemixer, nur
-per Sprachbefehl: "Setz Spotify auf 30 Prozent", "Mute Chrome",
-"Welche Apps spielen gerade Ton?".
+Wish 1.1: "Fine-tuning of the volume mixer at the application level."
+Uses pycaw (already in requirements.txt) to set/read/mute the volume of
+individual programs - like the Windows volume mixer, but by voice command:
+"Set Spotify to 30 percent", "Mute Chrome",
+"Which apps are currently playing sound?".
 """
 from __future__ import annotations
 
@@ -28,9 +28,9 @@ def _match(sessions, app_name: str):
 
 
 def app_volume(parameters: dict, player=None) -> str:
-    """Tool-Entry-Point. actions: list | set | mute | unmute."""
+    """Tool entry point. actions: list | set | mute | unmute."""
     if sys.platform != "win32":
-        return "App-Lautstaerkesteuerung ist nur unter Windows verfuegbar."
+        return "App volume control is only available on Windows."
 
     action = (parameters.get("action") or "list").lower()
     app    = parameters.get("app_name") or ""
@@ -39,30 +39,30 @@ def app_volume(parameters: dict, player=None) -> str:
     try:
         sessions = _sessions()
     except Exception as e:
-        return f"Konnte Audio-Sessions nicht lesen: {e}"
+        return f"Could not read audio sessions: {e}"
 
     if action == "list":
         if not sessions:
-            return "Aktuell spielt keine Anwendung Ton."
+            return "No application is currently playing sound."
         lines = []
         for s in sessions:
             try:
                 vol = s.SimpleAudioVolume
                 pct = round(vol.GetMasterVolume() * 100)
-                muted = " (stumm)" if vol.GetMute() else ""
+                muted = " (muted)" if vol.GetMute() else ""
                 lines.append(f"{s.Process.name()}: {pct}%{muted}")
             except Exception:
                 continue
-        return "Aktive Audio-Anwendungen: " + "; ".join(lines)
+        return "Active audio applications: " + "; ".join(lines)
 
     if not app:
-        return "Bitte gib an, welche Anwendung gemeint ist (z.B. Spotify, Chrome)."
+        return "Please tell me which application you mean (e.g. Spotify, Chrome)."
 
     hits = _match(sessions, app)
     if not hits:
-        names = ", ".join(sorted({s.Process.name() for s in sessions})) or "keine"
-        return (f"'{app}' spielt gerade keinen Ton oder laeuft nicht. "
-                f"Aktive Audio-Apps: {names}.")
+        names = ", ".join(sorted({s.Process.name() for s in sessions})) or "none"
+        return (f"'{app}' is not playing sound right now or is not running. "
+                f"Active audio apps: {names}.")
 
     changed = []
     for s in hits:
@@ -70,19 +70,19 @@ def app_volume(parameters: dict, player=None) -> str:
             vol = s.SimpleAudioVolume
             if action == "set":
                 if level is None:
-                    return "Bitte gib eine Ziel-Lautstaerke in Prozent an (0-100)."
+                    return "Please specify a target volume in percent (0-100)."
                 pct = max(0.0, min(100.0, float(level)))
                 vol.SetMasterVolume(pct / 100.0, None)
-                changed.append(f"{s.Process.name()} auf {round(pct)}%")
+                changed.append(f"{s.Process.name()} to {round(pct)}%")
             elif action == "mute":
                 vol.SetMute(1, None)
-                changed.append(f"{s.Process.name()} stummgeschaltet")
+                changed.append(f"{s.Process.name()} muted")
             elif action == "unmute":
                 vol.SetMute(0, None)
-                changed.append(f"{s.Process.name()} laut geschaltet")
+                changed.append(f"{s.Process.name()} unmuted")
             else:
-                return f"Unbekannte Aktion '{action}'. Erlaubt: list, set, mute, unmute."
+                return f"Unknown action '{action}'. Allowed: list, set, mute, unmute."
         except Exception as e:
-            changed.append(f"{s.Process.name()}: Fehler ({e})")
+            changed.append(f"{s.Process.name()}: error ({e})")
 
-    return "Erledigt: " + "; ".join(changed)
+    return "Done: " + "; ".join(changed)

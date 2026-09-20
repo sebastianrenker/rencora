@@ -1,4 +1,4 @@
-"""Tests fuer das semantische Gedaechtnis (knowledge add/search)."""
+"""Tests for the semantic memory (knowledge add/search)."""
 
 import sys
 from pathlib import Path
@@ -17,7 +17,7 @@ def _fresh_db(tmp_path, monkeypatch):
 
 def test_insert_stores_embedding(tmp_path, monkeypatch):
     _fresh_db(tmp_path, monkeypatch)
-    kid = db.insert_knowledge("manual", "", "Rencora nutzt DPAPI fuer Secrets")
+    kid = db.insert_knowledge("manual", "", "Rencora uses DPAPI for secrets")
     with db.get_connection() as conn:
         row = conn.execute("SELECT embedding FROM knowledge WHERE id=?", (kid,)).fetchone()
     assert row["embedding"] is not None
@@ -25,17 +25,17 @@ def test_insert_stores_embedding(tmp_path, monkeypatch):
 
 def test_search_ranks_relevant_first(tmp_path, monkeypatch):
     _fresh_db(tmp_path, monkeypatch)
-    db.insert_knowledge("manual", "", "Das Dashboard nutzt AES-256-GCM Verschluesselung")
-    db.insert_knowledge("manual", "", "Lieblingskuchen ist Erdbeertorte mit Sahne")
-    hits = db.search_knowledge("verschluesselung im dashboard", top_k=2)
+    db.insert_knowledge("manual", "", "The dashboard uses AES-256-GCM encryption")
+    db.insert_knowledge("manual", "", "Favorite cake is strawberry cake with cream")
+    hits = db.search_knowledge("encryption in the dashboard", top_k=2)
     assert hits
     assert "AES" in hits[0]["summary"]
 
 
 def test_action_layer(tmp_path, monkeypatch):
     _fresh_db(tmp_path, monkeypatch)
-    assert "gespeichert" in knowledge({"action": "add", "text": "Der Build laeuft auf GitHub Actions"})
-    out = knowledge({"action": "search", "query": "wo laeuft der build"})
+    assert "stored" in knowledge({"action": "add", "text": "The build runs on GitHub Actions"})
+    out = knowledge({"action": "search", "query": "where does the build run"})
     assert "GitHub" in out
-    assert "fehlt" in knowledge({"action": "add"})           # ohne text
-    assert knowledge({"action": "xyz"}).startswith("Unbekannte")
+    assert "missing" in knowledge({"action": "add"})           # without text
+    assert knowledge({"action": "xyz"}).startswith("Unknown")

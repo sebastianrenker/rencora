@@ -1,29 +1,29 @@
 """
-core/logging_config.py — Zentrale Logging-Konfiguration für RENCORA.
+core/logging_config.py — central logging configuration for RENCORA.
 
-Ersetzt die bisherigen verstreuten print(f"[Modul] ...")-Aufrufe durch ein
-einheitliches logging-Setup:
-  - Konsole: kurzes Format, INFO und höher
-  - Datei (logs/rencora.log): ausführliches Format inkl. Timestamp, DEBUG und
-    höher, mit Rotation (5 MB je Datei, 3 Backups) damit die Logdatei nicht
-    unbegrenzt wächst.
+Replaces the previously scattered print(f"[module] ...") calls with a
+uniform logging setup:
+  - Console: short format, INFO and higher
+  - File (logs/rencora.log): verbose format incl. timestamp, DEBUG and
+    higher, with rotation (5 MB per file, 3 backups) so the log file does
+    not grow unbounded.
 
-Verwendung in jedem Modul:
+Usage in every module:
 
     from core.logging_config import get_logger
     log = get_logger(__name__)
-    log.info("Etwas ist passiert")
-    log.error("Etwas ist schiefgelaufen: %s", exc)
+    log.info("Something happened")
+    log.error("Something went wrong: %s", exc)
 
-Migration von bestehendem Code:
-    print(f"[open_app] Blockiert: {app_name!r}")
-    -> log.warning("Blockiert: %r", app_name)
+Migration from existing code:
+    print(f"[open_app] Blocked: {app_name!r}")
+    -> log.warning("Blocked: %r", app_name)
 
-Hinweis: Dieses Modul richtet das Root-Logging einmalig ein (idempotent -
-mehrfaches Aufrufen von setup_logging() hängt keine doppelten Handler an).
-Die Migration der ca. 190 bestehenden print(...)-Aufrufe in actions/*.py auf
-log.* ist eine rein mechanische Anschlussarbeit und noch nicht überall
-durchgeführt - das Modul selbst ist aber sofort einsatzbereit.
+Note: this module sets up the root logging once (idempotent -
+calling setup_logging() multiple times does not attach duplicate handlers).
+Migrating the ~190 existing print(...) calls in actions/*.py to log.* is a
+purely mechanical follow-up task and not yet done everywhere - the module
+itself is ready to use immediately.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ _CONFIGURED = False
 
 
 def setup_logging(level: int = logging.DEBUG) -> None:
-    """Richtet Konsolen- und Datei-Handler am Root-Logger ein. Idempotent."""
+    """Sets up console and file handlers on the root logger. Idempotent."""
     global _CONFIGURED
     if _CONFIGURED:
         return
@@ -72,8 +72,8 @@ def setup_logging(level: int = logging.DEBUG) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Gibt einen Logger zurück und stellt sicher, dass setup_logging()
-    bereits gelaufen ist (wird beim ersten Aufruf automatisch nachgeholt)."""
+    """Returns a logger and ensures setup_logging() has already run
+    (done automatically on the first call)."""
     if not _CONFIGURED:
         setup_logging()
     return logging.getLogger(name)

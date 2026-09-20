@@ -1,39 +1,38 @@
 """
 actions/notification_watcher.py
 
-NEUE DATEI - faengt Windows-Benachrichtigungen ab (Toasts: Mail, Teams,
-WhatsApp Desktop, etc.) und lasst RENCORA sie zusammenfassen/vorlesen.
-Ergaenzt computer_settings.py (das OS-Aktionen AUSFUEHRT) um die
-umgekehrte Richtung: OS-Ereignisse EMPFANGEN.
+NEW FILE - captures Windows notifications (toasts: mail, Teams,
+WhatsApp Desktop, etc.) and lets RENCORA summarize/read them out.
+Complements computer_settings.py (which EXECUTES OS actions) with the
+reverse direction: RECEIVING OS events.
 
-PLATTFORM-REALITAET (wichtig, da requirements.txt Windows/macOS/Linux
-gleichzeitig unterstuetzt):
-- Windows: nutzt die UserNotificationListener-API aus winrt
-  (Paket: winrt-Windows.UI.Notifications.Management +
-  winrt-Windows.UI.Notifications). Erfordert einmalig eine
-  Nutzerfreigabe (Windows fragt beim ersten Aufruf "App X moechte auf
-  Benachrichtigungen zugreifen" - das ist ein OS-Dialog, kein RENCORA-Code).
-- macOS/Linux: Es gibt keine stabile, dokumentierte System-API, um
-  fremde Toasts programmatisch mitzulesen (macOS sperrt das bewusst aus
-  Privacy-Gruenden ab, Linux haengt vom jeweiligen Notification-Daemon
-  ab). Der Watcher deaktiviert sich dort automatisch und meldet das
-  einmalig im Log - kein Crash, keine vage Fehlfunktion.
+PLATFORM REALITY (important, since requirements.txt supports
+Windows/macOS/Linux at the same time):
+- Windows: uses the UserNotificationListener API from winrt
+  (package: winrt-Windows.UI.Notifications.Management +
+  winrt-Windows.UI.Notifications). Requires a one-time user
+  approval (on the first call Windows asks "App X wants to access
+  notifications" - that is an OS dialog, not RENCORA code).
+- macOS/Linux: there is no stable, documented system API to read
+  foreign toasts programmatically (macOS deliberately blocks this for
+  privacy reasons, Linux depends on the respective notification daemon).
+  The watcher disables itself there automatically and reports that
+  once in the log - no crash, no vague malfunction.
 
-Dadurch bleibt das Modul auf allen drei Plattformen sicher importierbar;
-es liefert nur unter Windows tatsaechlich Daten.
+This keeps the module safely importable on all three platforms;
+it only actually delivers data on Windows.
 
 INTEGRATION:
-- Laeuft NICHT als main.py-Tool (es gibt nichts zu "rufen" - es ist ein
-  passiver Listener), sondern wird wie hologram_bridge per
-  `NotificationWatcher().start()` in main() einmalig gestartet (siehe
-  PATCH_main.py.txt).
-- Eingehende Benachrichtigungen werden NICHT sofort laut vorgelesen
-  (das waere bei z.B. 20 Mails/Stunde extrem nervig). Statt dessen
-  landen sie in einer kurzen Queue, die der proactive_engine-Check
-  `check_pending_notifications` periodisch geb√ºndelt zusammenfasst -
-  siehe unten `drain_pending()`, das genau dafuer gedacht ist.
-- Eine simple Filterliste (NOISY_APPS) unterdrueckt App-Kategorien, die
-  erfahrungsgemaess nur Rauschen erzeugen (z.B. Download-Fortschritt).
+- Does NOT run as a main.py tool (there is nothing to "call" - it is a
+  passive listener), but is started once like hologram_bridge via
+  `NotificationWatcher().start()` in main() (see PATCH_main.py.txt).
+- Incoming notifications are NOT read aloud immediately (that would be
+  extremely annoying at, e.g., 20 mails/hour). Instead they land in a
+  short queue that the proactive_engine check
+  `check_pending_notifications` periodically summarizes in a bundle -
+  see `drain_pending()` below, which is meant for exactly that.
+- A simple filter list (NOISY_APPS) suppresses app categories that
+  experience shows only produce noise (e.g. download progress).
 """
 
 from __future__ import annotations
@@ -59,7 +58,7 @@ class CapturedNotification:
 
 
 class NotificationWatcher:
-    """Singleton-artig wie hologram_bridge: eine Instanz pro Prozess."""
+    """Singleton-like, as hologram_bridge: one instance per process."""
 
     def __init__(self) -> None:
         self._queue: "queue.Queue[CapturedNotification]" = queue.Queue(maxsize=MAX_QUEUE)
@@ -94,9 +93,9 @@ class NotificationWatcher:
 
     def drain_pending(self) -> list[CapturedNotification]:
         """
-        Holt alle aktuell wartenden Benachrichtigungen aus der Queue
-        (non-blocking) - gedacht fuer einen periodischen Check in
-        core/proactive_engine.py, NICHT fuer sofortiges 1:1-Vorlesen.
+        Fetches all currently waiting notifications from the queue
+        (non-blocking) - meant for a periodic check in
+        core/proactive_engine.py, NOT for immediate 1:1 read-out.
         """
         items: list[CapturedNotification] = []
         while True:
@@ -194,16 +193,16 @@ class NotificationWatcher:
 notification_watcher = NotificationWatcher()
 
 
-def check_pending_notifications(ctx) -> Optional["ProactiveEvent"]:  # noqa: F821 (Typ nur fuer Doku)
+def check_pending_notifications(ctx) -> Optional["ProactiveEvent"]:  # noqa: F821 (type for docs only)
     """
-    Check-Funktion fuer core/proactive_engine.py CHECKS-Liste. Buendelt
-    alle seit dem letzten Durchlauf aufgelaufenen Benachrichtigungen zu
-    EINER kurzen Meldung statt jede einzeln vorzulesen.
+    Check function for the core/proactive_engine.py CHECKS list. Bundles
+    all notifications accumulated since the last run into ONE short
+    message instead of reading each one out individually.
 
-    Einbindung in proactive_engine.py:
+    Wiring into proactive_engine.py:
         from actions.notification_watcher import check_pending_notifications
         CHECKS.append(check_pending_notifications)
-    (siehe PATCH_proactive_engine_checks.txt fuer den exakten Diff)
+    (see PATCH_proactive_engine_checks.txt for the exact diff)
     """
     from core.proactive_engine import ProactiveEvent
 

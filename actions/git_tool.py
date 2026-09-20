@@ -1,10 +1,10 @@
-"""actions/git_tool.py — Git-Assistent (Teil 4). Sichere, nicht-destruktive
-Git-Operationen ueber die CLI: status, log, diff, branch, stage, commit,
+"""actions/git_tool.py — Git assistant (part 4). Safe, non-destructive
+Git operations via the CLI: status, log, diff, branch, stage, commit,
 undo_last_commit (soft).
 
-Bewusst NICHT automatisiert: irreversible/entfernte Operationen (reset --hard,
-clean, checkout-discard, push, push --force). Danach gefragt, gibt das Tool den
-exakten manuellen Befehl zurueck, statt ihn selbst auszufuehren.
+Deliberately NOT automated: irreversible/remote operations (reset --hard,
+clean, checkout-discard, push, push --force). When asked for those, the tool
+returns the exact manual command instead of running it itself.
 """
 
 from __future__ import annotations
@@ -31,9 +31,9 @@ def _git(args: list[str], cwd: str) -> tuple[int, str]:
         out = (r.stdout or "") + (("\n" + r.stderr) if r.stderr else "")
         return r.returncode, out.strip()
     except FileNotFoundError:
-        return 127, "git ist nicht installiert oder nicht im PATH."
+        return 127, "git is not installed or not in PATH."
     except subprocess.TimeoutExpired:
-        return 124, "git-Aufruf hat das Zeitlimit ueberschritten."
+        return 124, "the git call exceeded the time limit."
 
 
 def _is_repo(cwd: str) -> bool:
@@ -47,20 +47,20 @@ def git_tool(parameters=None, player=None) -> str:
     cwd = str(p.get("path") or Path.cwd())
 
     if action in _DESTRUCTIVE:
-        return ("Diese Operation ist irreversibel und wird nicht automatisch "
-                f"ausgefuehrt. Bitte bei Bedarf selbst ausfuehren: {_DESTRUCTIVE[action]}")
+        return ("This operation is irreversible and is not run automatically. "
+                f"Please run it yourself if needed: {_DESTRUCTIVE[action]}")
 
     if not _is_repo(cwd):
-        return f"Kein Git-Repository unter {cwd}."
+        return f"No Git repository at {cwd}."
 
     if action == "status":
         _, out = _git(["status", "--short", "--branch"], cwd)
-        return out or "Arbeitsbaum sauber."
+        return out or "Working tree clean."
 
     if action == "log":
         n = str(p.get("count") or 10)
         _, out = _git(["log", f"-{n}", "--oneline", "--decorate"], cwd)
-        return out or "Keine Commits."
+        return out or "No commits."
 
     if action == "diff":
         args = ["diff", "--stat"]
@@ -69,35 +69,35 @@ def git_tool(parameters=None, player=None) -> str:
         if p.get("file"):
             args.append(str(p["file"]))
         _, out = _git(args, cwd)
-        return out or "Keine Aenderungen."
+        return out or "No changes."
 
     if action == "branch":
         _, out = _git(["branch", "--show-current"], cwd)
-        return f"Aktueller Branch: {out}" if out else "Kein Branch (detached HEAD)."
+        return f"Current branch: {out}" if out else "No branch (detached HEAD)."
 
     if action == "stage":
         target = str(p.get("file") or ".")
         code, out = _git(["add", target], cwd)
         if code != 0:
-            return f"Stagen fehlgeschlagen: {out}"
+            return f"Staging failed: {out}"
         _, staged = _git(["diff", "--staged", "--stat"], cwd)
-        return f"Gestaged: {target}\n{staged}".strip()
+        return f"Staged: {target}\n{staged}".strip()
 
     if action == "commit":
         msg = (p.get("message") or "").strip()
         if not msg:
-            return "Zum Commit fehlt eine Commit-Nachricht (message)."
+            return "A commit message is missing for the commit (message)."
         _, staged = _git(["diff", "--staged", "--name-only"], cwd)
         if not staged:
-            return "Nichts gestaged. Erst mit action=stage vorbereiten."
+            return "Nothing staged. Prepare it first with action=stage."
         code, out = _git(["commit", "-m", msg], cwd)
-        return ("Commit erstellt.\n" + out) if code == 0 else f"Commit fehlgeschlagen: {out}"
+        return ("Commit created.\n" + out) if code == 0 else f"Commit failed: {out}"
 
     if action == "undo_last_commit":
-        # Nur soft: Aenderungen bleiben im Arbeitsbaum erhalten (reversibel).
+        # Soft only: changes stay in the working tree (reversible).
         code, out = _git(["reset", "--soft", "HEAD~1"], cwd)
-        return ("Letzter Commit rueckgaengig gemacht (Aenderungen bleiben "
-                "erhalten.)" if code == 0 else f"Nicht moeglich: {out}")
+        return ("Last commit undone (changes are kept)."
+                if code == 0 else f"Not possible: {out}")
 
-    return ("Unbekannte Aktion. Erlaubt: status, log, diff, branch, stage, "
+    return ("Unknown action. Allowed: status, log, diff, branch, stage, "
             "commit, undo_last_commit.")

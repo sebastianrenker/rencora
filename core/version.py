@@ -1,15 +1,15 @@
 """
-core/version.py — zentrale Versionsnummer + Update-Pruefung.
+core/version.py — central version number + update check.
 
-Update-Quelle ist bewusst konfigurierbar (config/api_keys.json, Key
-"update_url"): sobald Renker Industries Releases irgendwo hostet (eigener
-Server, GitHub Releases, ...), zeigt die URL auf ein JSON der Form
+The update source is deliberately configurable (config/api_keys.json, key
+"update_url"): as soon as Renker Industries hosts releases somewhere (own
+server, GitHub Releases, ...), the URL points at a JSON of the form
 
     { "version": "21.1", "download_url": "https://.../Rencora_Setup_v21.1.exe",
-      "notes": "Was ist neu ..." }
+      "notes": "What's new ..." }
 
-Ohne konfigurierte URL meldet check_for_update() sauber "keine Quelle" —
-es wird nichts vorgetaeuscht.
+Without a configured URL, check_for_update() cleanly reports "no source" —
+nothing is faked.
 """
 import json
 import sys
@@ -35,7 +35,7 @@ def _update_url() -> str | None:
 
 
 def _newer(remote: str, local: str) -> bool:
-    """Numerischer Versionsvergleich ('21.10' > '21.9', anders als Strings)."""
+    """Numeric version comparison ('21.10' > '21.9', unlike strings)."""
     def parts(v):
         return [int(p) for p in v.split(".") if p.isdigit()]
     return parts(remote) > parts(local)
@@ -43,9 +43,9 @@ def _newer(remote: str, local: str) -> bool:
 
 def check_for_update(timeout: int = 8) -> dict:
     """
-    Ergebnis-Dict:
-      {"status": "no_source"}                          — keine update_url gesetzt
-      {"status": "error", "detail": "..."}             — Netz/Formatfehler
+    Result dict:
+      {"status": "no_source"}                          — no update_url set
+      {"status": "error", "detail": "..."}             — network/format error
       {"status": "up_to_date", "version": VERSION}
       {"status": "update", "version": "...", "download_url": "...", "notes": "..."}
     """
@@ -57,7 +57,7 @@ def check_for_update(timeout: int = 8) -> dict:
         data = requests.get(url, timeout=timeout).json()
         remote = str(data.get("version", "")).strip()
         if not remote:
-            return {"status": "error", "detail": "Manifest ohne 'version'-Feld"}
+            return {"status": "error", "detail": "manifest without a 'version' field"}
         if _newer(remote, VERSION):
             return {
                 "status": "update",

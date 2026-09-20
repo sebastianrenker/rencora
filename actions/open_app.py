@@ -72,9 +72,9 @@ _SAFE_APP_NAME_RE = re.compile(r"^[A-Za-z0-9 _\-.:\\/]{1,200}$")
 
 
 def _is_safe_app_name(name: str) -> bool:
-    """Prüft app_name gegen eine Zeichen-Allowlist, bevor es an eine
-    shell=True-Subprocess-Aufruf übergeben wird. Gibt False zurück für
-    leere Strings, zu lange Strings oder Strings mit Shell-Metazeichen.
+    """Checks app_name against a character allowlist before it is passed
+    to a shell=True subprocess call. Returns False for empty strings,
+    overly long strings, or strings with shell metacharacters.
     """
     if not name or not isinstance(name, str):
         return False
@@ -98,7 +98,7 @@ def _normalize(raw: str) -> str:
 def _launch_windows(app_name: str) -> bool:
 
     if not _is_safe_app_name(app_name):
-        print(f"[open_app] Blockiert: unsicherer app_name für shell=True: {app_name!r}")
+        print(f"[open_app] Blocked: unsafe app_name for shell=True: {app_name!r}")
         return False
 
     if shutil.which(app_name) or shutil.which(app_name.split(".")[0]):
@@ -256,7 +256,7 @@ def open_app(
 
     if not _is_safe_app_name(app_name):
         print(f"[open_app] Blockiert: unsicherer app_name: {app_name!r}")
-        return f"'{app_name}' enthält nicht erlaubte Zeichen und wurde aus Sicherheitsgründen nicht geöffnet."
+        return f"'{app_name}' contains disallowed characters and was not opened for security reasons."
 
     launcher = _OS_LAUNCHERS.get(_SYSTEM)
     if launcher is None:

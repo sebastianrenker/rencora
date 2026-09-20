@@ -1,11 +1,11 @@
-"""actions/vault.py — Markdown-Gedaechtnis-Vault (Rencora-nativ, inspiriert vom
-Konzept eines dateibasierten KI-Gedaechtnisses).
+"""actions/vault.py — Markdown memory vault (Rencora-native, inspired by
+the concept of a file-based AI memory).
 
-Exportiert Rencoras Erinnerungen, Wissen und offene Aufgaben in einen portablen,
-menschenlesbaren Markdown-Ordner unter dem Home-Verzeichnis. Rein aus den
-bereits vorhandenen Rencora-Daten — keine Fremdinhalte.
+Exports Rencora's memories, knowledge, and open tasks into a portable,
+human-readable Markdown folder under the home directory. Purely from the
+already-existing Rencora data — no external content.
 
-Aktionen: export | status.
+Actions: export | status.
 """
 
 from __future__ import annotations
@@ -62,16 +62,16 @@ def _export(root: Path) -> dict:
     root.mkdir(parents=True, exist_ok=True)
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Erinnerungen
+    # Memories
     try:
         from memory.memory_manager import load_memory
         mem = load_memory() or {}
     except Exception:
         mem = {}
-    mem_md = _memory_md(mem).strip() or "_Noch keine Erinnerungen._"
-    _write(root / "memories.md", f"# Erinnerungen\n\n_Stand: {now}_\n\n{mem_md}\n")
+    mem_md = _memory_md(mem).strip() or "_No memories yet._"
+    _write(root / "memories.md", f"# Memories\n\n_As of: {now}_\n\n{mem_md}\n")
 
-    # Wissen
+    # Knowledge
     know = all_knowledge()
     if know:
         parts = []
@@ -80,23 +80,23 @@ def _export(root: Path) -> dict:
             parts.append(f"- **#{k['id']}**{tags}\n  {k['summary']}")
         know_md = "\n".join(parts)
     else:
-        know_md = "_Noch kein Wissen gespeichert._"
-    _write(root / "knowledge.md", f"# Wissen\n\n_Stand: {now}_\n\n{know_md}\n")
+        know_md = "_No knowledge stored yet._"
+    _write(root / "knowledge.md", f"# Knowledge\n\n_As of: {now}_\n\n{know_md}\n")
 
-    # Aufgaben
+    # Tasks
     todos = list_todos(include_done=False)
-    todo_md = ("\n".join(f"- [ ] #{t['id']} {t['title']} (Prio {t['priority']})" for t in todos)
-               if todos else "_Keine offenen Aufgaben._")
-    _write(root / "tasks.md", f"# Offene Aufgaben\n\n_Stand: {now}_\n\n{todo_md}\n")
+    todo_md = ("\n".join(f"- [ ] #{t['id']} {t['title']} (prio {t['priority']})" for t in todos)
+               if todos else "_No open tasks._")
+    _write(root / "tasks.md", f"# Open tasks\n\n_As of: {now}_\n\n{todo_md}\n")
 
     # Index
     index = (
         f"# RENCORA Vault\n\n"
-        f"Portables Markdown-Gedaechtnis von Rencora (Renker Industries).\n\n"
-        f"_Exportiert: {now}_\n\n"
-        f"- [[memories]] — Erinnerungen\n"
-        f"- [[knowledge]] — Wissen ({len(know)})\n"
-        f"- [[tasks]] — offene Aufgaben ({len(todos)})\n"
+        f"Portable Markdown memory of Rencora (Renker Industries).\n\n"
+        f"_Exported: {now}_\n\n"
+        f"- [[memories]] — memories\n"
+        f"- [[knowledge]] — knowledge ({len(know)})\n"
+        f"- [[tasks]] — open tasks ({len(todos)})\n"
     )
     _write(root / "index.md", index)
 
@@ -111,16 +111,16 @@ def vault(parameters=None, player=None) -> str:
     if action == "status":
         if root.exists():
             files = [f.name for f in root.glob("*.md")]
-            return f"Vault unter {root} ({len(files)} Dateien: {', '.join(sorted(files))})."
-        return f"Noch kein Vault angelegt (Standardpfad waere {root})."
+            return f"Vault at {root} ({len(files)} files: {', '.join(sorted(files))})."
+        return f"No vault created yet (the default path would be {root})."
 
     if action == "export":
         try:
             r = _export(root)
         except Exception as e:
-            return f"Vault-Export fehlgeschlagen: {e}"
-        return (f"Vault exportiert nach {r['root']} — "
-                f"{r['knowledge']} Wissenseintrag/-e, {r['tasks']} offene Aufgabe(n). "
-                f"Als Markdown les- und weiterverwendbar (z. B. in Obsidian).")
+            return f"Vault export failed: {e}"
+        return (f"Vault exported to {r['root']} — "
+                f"{r['knowledge']} knowledge entry/entries, {r['tasks']} open task(s). "
+                f"Readable and reusable as Markdown (e.g. in Obsidian).")
 
-    return "Unbekannte Aktion. Erlaubt: export, status."
+    return "Unknown action. Allowed: export, status."

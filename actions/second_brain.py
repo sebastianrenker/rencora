@@ -1,17 +1,17 @@
 """
 second_brain.py — RENCORA Second Brain
 
-Persoenliche Wissensablage: Ein Handy oder der Desktop-Client wirft eine
-Datei auf das " Second Brain"-Feld im Remote Dashboard, RENCORA wertet
-sie aus (Text/Bild/PDF/Audio/... — je nach Typ) und speichert eine
-durchsuchbare Zusammenfassung + die wichtigsten Fakten dauerhaft in
-memory/second_brain.json. Spaeter kann man RENCORA einfach fragen
-("Was stand nochmal in dem Rezept, das ich letzte Woche reingeworfen
-habe?") und es per second_brain_recall wiederfinden.
+Personal knowledge store: a phone or the desktop client drops a file
+onto the "Second Brain" field in the remote dashboard, RENCORA analyzes
+it (text/image/PDF/audio/... — depending on type) and stores a
+searchable summary + the key facts permanently in
+memory/second_brain.json. Later you can simply ask RENCORA
+("What was in that recipe I dropped in last week?") and find it again
+via second_brain_recall.
 
-Bewusst getrennt von save_memory (kurze Fakten wie Name/Vorlieben) und
-von import_whatsapp_chat (Chat-Verlaeufe) — das hier ist fuer
-Dokumente/Notizen/Belege/Screenshots etc.
+Deliberately separate from save_memory (short facts like name/preferences)
+and from import_whatsapp_chat (chat histories) — this one is for
+documents/notes/receipts/screenshots etc.
 """
 
 import json
@@ -131,30 +131,30 @@ def _extract_image_text(path: Path) -> str:
         )
         return response.text.strip()
     except Exception as e:
-        return f"[Bildanalyse fehlgeschlagen: {e}]"
+        return f"[Image analysis failed: {e}]"
 
 
 def _extract_via_file_processor(path: Path, action: str) -> str:
-    """Fallback fuer Audio/Video/pptx/Sonstiges: nutzt file_processor.py."""
+    """Fallback for audio/video/pptx/other: uses file_processor.py."""
     try:
         from actions.file_processor import file_processor
         return file_processor({"file_path": str(path), "action": action}, player=None)
     except Exception as e:
-        return f"[Verarbeitung fehlgeschlagen: {e}]"
+        return f"[Processing failed: {e}]"
 
 
 def _extract_content(path: Path, file_type: str) -> str:
     if file_type == "pdf":
         text = _extract_pdf_text(path)
-        return text if text.strip() else "[Kein Text extrahierbar — evtl. gescanntes PDF]"
+        return text if text.strip() else "[No text extractable — possibly a scanned PDF]"
     if file_type == "docx":
         text = _extract_docx_text(path)
-        return text if text.strip() else "[Kein Text extrahierbar]"
+        return text if text.strip() else "[No text extractable]"
     if file_type in ("text", "csv", "json", "code"):
         try:
             return path.read_text(encoding="utf-8", errors="ignore")[:60000]
         except Exception as e:
-            return f"[Lesen fehlgeschlagen: {e}]"
+            return f"[Reading failed: {e}]"
     if file_type == "image":
         return _extract_image_text(path)
     if file_type == "audio":
@@ -172,7 +172,7 @@ def _summarize_and_tag(filename: str, content: str, note: str = "") -> dict:
         "'second brain'). Given the extracted content below, respond with "
         "STRICT JSON only, no markdown fences, no preamble, matching this "
         "shape exactly:\n"
-        '{"summary": "2-4 sentence summary in German", '
+        '{"summary": "2-4 sentence summary in English", '
         '"key_facts": ["short fact 1", "short fact 2", "..."], '
         '"tags": ["lowercase-tag1", "lowercase-tag2"]}\n\n'
         f"Filename: {filename}\n"
@@ -194,13 +194,13 @@ def _summarize_and_tag(filename: str, content: str, note: str = "") -> dict:
         }
     except Exception as e:
         print(f"[SecondBrain]  Summarize/tag failed: {e}")
-        return {"summary": content[:300].strip() or "(keine Zusammenfassung moeglich)",
+        return {"summary": content[:300].strip() or "(no summary possible)",
                 "key_facts": [], "tags": []}
 
 
 def second_brain_save(parameters: dict, player=None, speak=None) -> str:
-    """Verarbeitet eine hochgeladene Datei und speichert sie dauerhaft im
-    Second Brain (Zusammenfassung + Kernfakten + Volltext, durchsuchbar)."""
+    """Processes an uploaded file and stores it permanently in the
+    Second Brain (summary + key facts + full text, searchable)."""
     params    = parameters or {}
     file_path = params.get("file_path", "").strip()
     note      = params.get("note", "").strip()
@@ -214,7 +214,7 @@ def second_brain_save(parameters: dict, player=None, speak=None) -> str:
     file_type = _detect_type(path)
     print(f"[SecondBrain]  Processing {path.name} ({file_type})...")
     if player:
-        player.write_log(f"[SecondBrain] Verarbeite {path.name} ({file_type})...")
+        player.write_log(f"[SecondBrain] Processing {path.name} ({file_type})...")
 
     content = _extract_content(path, file_type)
     meta    = _summarize_and_tag(path.name, content, note)
@@ -249,15 +249,15 @@ def second_brain_save(parameters: dict, player=None, speak=None) -> str:
     print(f"[SecondBrain]  Saved: {path.name} — {meta['summary'][:80]}")
     facts_str = "; ".join(meta["key_facts"][:3])
     return (
-        f"Second Brain gespeichert: '{path.name}'. "
-        f"Zusammenfassung: {meta['summary']}"
-        + (f" Wichtigste Punkte: {facts_str}." if facts_str else "")
+        f"Saved to Second Brain: '{path.name}'. "
+        f"Summary: {meta['summary']}"
+        + (f" Key points: {facts_str}." if facts_str else "")
     )
 
 
 def second_brain_recall(parameters: dict, player=None, speak=None) -> str:
-    """Durchsucht das Second Brain nach einem Stichwort/Thema und gibt die
-    passendsten Eintraege (Zusammenfassung + Kernfakten) zurueck."""
+    """Searches the Second Brain for a keyword/topic and returns the
+    most relevant entries (summary + key facts)."""
     params = parameters or {}
     query  = params.get("query", "").strip().lower()
     if not query:
@@ -265,7 +265,7 @@ def second_brain_recall(parameters: dict, player=None, speak=None) -> str:
 
     entries = _load()
     if not entries:
-        return "Das Second Brain ist noch leer — es wurde noch nichts gespeichert."
+        return "The Second Brain is still empty — nothing has been stored yet."
 
     scored = []
     for e in entries:
@@ -279,12 +279,12 @@ def second_brain_recall(parameters: dict, player=None, speak=None) -> str:
             scored.append((score, e))
 
     if not scored:
-        return f"Nichts im Second Brain gefunden zu: {query}"
+        return f"Nothing found in the Second Brain for: {query}"
 
     scored.sort(key=lambda x: x[0], reverse=True)
     top = [e for _, e in scored[:5]]
 
-    lines = [f"Second Brain — {len(top)} Treffer zu '{query}':"]
+    lines = [f"Second Brain — {len(top)} hits for '{query}':"]
     for e in top:
         lines.append(f"\n {e['filename']} ({e['saved_at']})")
         lines.append(f"   {e['summary']}")

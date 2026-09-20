@@ -1,19 +1,19 @@
 """
-actions/gesture_control.py — Rencora-Handsteuerung: den PC per Webcam-
-Handgesten bedienen, ganz ohne Maus.
+actions/gesture_control.py — Rencora hand control: operate the PC via
+webcam hand gestures, completely without a mouse.
 
-Gesten (eine Hand vor die Webcam):
-  - Nur Zeigefinger              -> Cursor folgt dem Zeigefinger
-  - Daumen + Zeigefinger (Pinch) -> Linksklick; zusammenhalten & bewegen = Ziehen
-  - Daumen + Mittelfinger        -> Rechtsklick
-  - Zeige- + Mittelfinger hoch   -> Scrollen (Hand hoch/runter bewegen)
-  - Offene Hand (alle Finger)    -> Pause (Steuerung ruht)
-  - Faust                        -> Ruhe / nichts
+Gestures (one hand in front of the webcam):
+  - Index finger only            -> cursor follows the index finger
+  - Thumb + index finger (pinch) -> left click; hold together & move = drag
+  - Thumb + middle finger        -> right click
+  - Index + middle finger up     -> scroll (move hand up/down)
+  - Open hand (all fingers)      -> pause (control idles)
+  - Fist                         -> idle / nothing
 
-Nutzt mediapipe (Hand-Tracking) + pyautogui (Maus/Scroll). Laeuft als
-Hintergrund-Thread; Start/Stopp per Sprachbefehl. Die Gestenerkennung
-(`classify`) ist eine reine Funktion und unabhaengig von Webcam/mediapipe
-testbar.
+Uses mediapipe (hand tracking) + pyautogui (mouse/scroll). Runs as a
+background thread; start/stop by voice command. The gesture recognition
+(`classify`) is a pure function and testable independently of
+webcam/mediapipe.
 """
 from __future__ import annotations
 
@@ -22,14 +22,14 @@ import time
 
 _state = {"running": False, "thread": None, "error": None, "gesture": None}
 
-_PINCH = 0.05        # Schwelle Daumen-Fingerspitze (normalisiert)
+_PINCH = 0.05        # threshold thumb-fingertip (normalized)
 _SMOOTHING = 0.35
 _SCROLL_DEADZONE = 0.02
 _RIGHT_COOLDOWN = 0.8
 
-# mediapipe-Hand-Landmark-Indizes
-_TIPS = (8, 12, 16, 20)   # Zeige-, Mittel-, Ring-, kleiner Finger (Spitzen)
-_PIPS = (6, 10, 14, 18)   # zugehoerige mittlere Gelenke
+# mediapipe hand landmark indices
+_TIPS = (8, 12, 16, 20)   # index, middle, ring, little finger (tips)
+_PIPS = (6, 10, 14, 18)   # corresponding middle joints
 _THUMB, _INDEX, _MIDDLE = 4, 8, 12
 
 
@@ -38,12 +38,12 @@ def _dist(a, b) -> float:
 
 
 def _fingers_up(lm) -> list[bool]:
-    """Zeige-/Mittel-/Ring-/kleiner Finger gestreckt? (Spitze oberhalb Gelenk)."""
+    """Index/middle/ring/little finger extended? (tip above joint)."""
     return [lm[t].y < lm[p].y for t, p in zip(_TIPS, _PIPS)]
 
 
 def classify(lm) -> str:
-    """Ordnet 21 Hand-Landmarks einer Geste zu:
+    """Maps 21 hand landmarks to a gesture:
     left | right | scroll | move | pause | idle."""
     up = _fingers_up(lm)
     if _dist(lm[_THUMB], lm[_INDEX]) < _PINCH:
@@ -72,7 +72,7 @@ def _loop():
     )
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
-        _state["error"] = "Webcam konnte nicht geoeffnet werden."
+        _state["error"] = "Could not open the webcam."
         _state["running"] = False
         return
 
@@ -117,7 +117,7 @@ def _loop():
                 py += (idx.y * sh - py) * _SMOOTHING
                 pyautogui.moveTo(px, py, _pause=False)
                 scroll_anchor = None
-                _state["gesture"] = "Klick/Ziehen"
+                _state["gesture"] = "Click/Drag"
             else:
                 _release()
                 if g == "right":
@@ -126,7 +126,7 @@ def _loop():
                         pyautogui.click(button="right", _pause=False)
                         last_right = now
                     scroll_anchor = None
-                    _state["gesture"] = "Rechtsklick"
+                    _state["gesture"] = "Right click"
                 elif g == "scroll":
                     if scroll_anchor is None:
                         scroll_anchor = idx.y
@@ -134,7 +134,7 @@ def _loop():
                     if abs(dy) > _SCROLL_DEADZONE:
                         pyautogui.scroll(int(-dy * 1200), _pause=False)
                         scroll_anchor = idx.y
-                    _state["gesture"] = "Scrollen"
+                    _state["gesture"] = "Scroll"
                 elif g == "move":
                     px += (idx.x * sw - px) * _SMOOTHING
                     py += (idx.y * sh - py) * _SMOOTHING
@@ -143,7 +143,7 @@ def _loop():
                     _state["gesture"] = "Cursor"
                 else:  # pause | idle
                     scroll_anchor = None
-                    _state["gesture"] = "Pause" if g == "pause" else "Ruhe"
+                    _state["gesture"] = "Pause" if g == "pause" else "Idle"
 
             time.sleep(0.01)
     finally:
@@ -153,36 +153,36 @@ def _loop():
 
 
 def gesture_control(parameters: dict, player=None) -> str:
-    """Tool-Entry-Point. action: start | stop | status."""
+    """Tool entry point. action: start | stop | status."""
     action = (parameters.get("action") or "start").lower()
 
     if action == "status":
         if _state["running"]:
-            g = _state.get("gesture") or "bereit"
-            return f"Handsteuerung ist aktiv (aktuell: {g})."
+            g = _state.get("gesture") or "ready"
+            return f"Hand control is active (currently: {g})."
         if _state["error"]:
-            return f"Handsteuerung inaktiv. Letzter Fehler: {_state['error']}"
-        return "Handsteuerung ist inaktiv."
+            return f"Hand control inactive. Last error: {_state['error']}"
+        return "Hand control is inactive."
 
     if action == "stop":
         if not _state["running"]:
-            return "Handsteuerung war bereits aus."
+            return "Hand control was already off."
         _state["running"] = False
         t = _state["thread"]
         if t:
             t.join(timeout=2)
         _state["gesture"] = None
-        return "Handsteuerung gestoppt."
+        return "Hand control stopped."
 
     if _state["running"]:
-        return "Handsteuerung laeuft bereits."
+        return "Hand control is already running."
     try:
         import cv2          # noqa: F401
         import mediapipe    # noqa: F401
         import pyautogui    # noqa: F401
     except ImportError as e:
-        return (f"Handsteuerung braucht ein fehlendes Paket: {e}. "
-                "Installiere: pip install mediapipe opencv-python pyautogui")
+        return (f"Hand control needs a missing package: {e}. "
+                "Install: pip install mediapipe opencv-python pyautogui")
 
     _state["error"] = None
     _state["running"] = True
@@ -192,8 +192,8 @@ def gesture_control(parameters: dict, player=None) -> str:
     time.sleep(0.8)
     if _state["error"]:
         _state["running"] = False
-        return f"Handsteuerung konnte nicht starten: {_state['error']}"
-    return ("Handsteuerung aktiv! Zeigefinger = Cursor, Daumen+Zeigefinger = "
-            "Klick/Ziehen, Daumen+Mittelfinger = Rechtsklick, Zeige- und "
-            "Mittelfinger hoch = Scrollen, offene Hand = Pause. "
-            "Sag 'stopp Handsteuerung' zum Beenden.")
+        return f"Hand control could not start: {_state['error']}"
+    return ("Hand control active! Index finger = cursor, thumb+index = "
+            "click/drag, thumb+middle = right click, index and "
+            "middle finger up = scroll, open hand = pause. "
+            "Say 'stop hand control' to end it.")

@@ -1,8 +1,8 @@
-"""actions/task_manager.py — nutzerseitige Aufgaben-/Automatisierungsverwaltung
-(Teil 9). Duenner Handler ueber den persistenten todos-Funktionen in
-database/db.py. Aktionen: create | list | update | complete | delete.
+"""actions/task_manager.py — user-facing task/automation management
+(part 9). Thin handler over the persistent todo functions in
+database/db.py. Actions: create | list | update | complete | delete.
 
-Rueckgabe ist stets ein kurzer, sprechbarer Text (wie die uebrigen Tools).
+The return value is always a short, speakable text (like the other tools).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from database.db import (
     create_todo, list_todos, get_todo, update_todo, complete_todo, delete_todo,
 )
 
-_PRIO = {0: "niedrig", 1: "normal", 2: "hoch", 3: "dringend"}
+_PRIO = {0: "low", 1: "normal", 2: "high", 3: "urgent"}
 
 
 def _fmt(t: dict) -> str:
@@ -21,11 +21,11 @@ def _fmt(t: dict) -> str:
     if dep:
         d = get_todo(dep)
         if d and d["status"] != "done":
-            line += f" (blockiert durch #{dep})"
+            line += f" (blocked by #{dep})"
     if t.get("due_at"):
-        line += f" — faellig {t['due_at']}"
+        line += f" — due {t['due_at']}"
     if t.get("recurrence"):
-        line += f" — wiederkehrend ({t['recurrence']})"
+        line += f" — recurring ({t['recurrence']})"
     return line
 
 
@@ -43,7 +43,7 @@ def task_manager(parameters=None, player=None) -> str:
     if action == "create":
         title = (p.get("title") or "").strip()
         if not title:
-            return "Zum Anlegen fehlt der Titel der Aufgabe."
+            return "The task title is missing for creation."
         try:
             tid = create_todo(
                 title=title,
@@ -55,9 +55,9 @@ def task_manager(parameters=None, player=None) -> str:
                 recurrence=p.get("recurrence"),
             )
         except ValueError as e:
-            return f"Aufgabe konnte nicht angelegt werden: {e}"
-        kind = "Subtask" if p.get("parent_id") else "Aufgabe"
-        return f"{kind} #{tid} angelegt: {title}"
+            return f"Task could not be created: {e}"
+        kind = "Subtask" if p.get("parent_id") else "Task"
+        return f"{kind} #{tid} created: {title}"
 
     if action == "list":
         status = p.get("status")
@@ -68,25 +68,25 @@ def task_manager(parameters=None, player=None) -> str:
             parent_id=parent,
         )
         if not todos:
-            return "Keine passenden Aufgaben."
-        head = f"{len(todos)} Aufgabe(n):"
+            return "No matching tasks."
+        head = f"{len(todos)} task(s):"
         return head + "\n" + "\n".join(_fmt(t) for t in todos)
 
     if action in ("update", "complete", "delete"):
         tid = _as_int(p.get("id"))
         if tid is None:
-            return "Dafuer wird die Aufgaben-id benoetigt."
+            return "The task id is required for this."
         if not get_todo(tid):
-            return f"Keine Aufgabe mit id {tid} gefunden."
+            return f"No task with id {tid} found."
 
         if action == "delete":
-            return f"Aufgabe #{tid} geloescht." if delete_todo(tid) else \
-                   f"Aufgabe #{tid} konnte nicht geloescht werden."
+            return f"Task #{tid} deleted." if delete_todo(tid) else \
+                   f"Task #{tid} could not be deleted."
 
         if action == "complete":
             complete_todo(tid)
             done = get_todo(tid)
-            msg = f"Aufgabe #{tid} als erledigt markiert."
+            msg = f"Task #{tid} marked as done."
             rec = (done or {}).get("recurrence")
             if rec:
                 new_id = create_todo(
@@ -94,7 +94,7 @@ def task_manager(parameters=None, player=None) -> str:
                     priority=done.get("priority", 1), recurrence=rec,
                     due_at=done.get("due_at"),
                 )
-                msg += f" Naechste Wiederholung als #{new_id} angelegt."
+                msg += f" Next occurrence created as #{new_id}."
             return msg
 
         # update
@@ -102,11 +102,11 @@ def task_manager(parameters=None, player=None) -> str:
                   ("title", "details", "status", "priority", "parent_id",
                    "depends_on", "due_at", "recurrence") if k in p}
         if not fields:
-            return "Keine aenderbaren Felder angegeben."
+            return "No updatable fields provided."
         try:
             update_todo(tid, **fields)
         except ValueError as e:
-            return f"Aktualisierung fehlgeschlagen: {e}"
-        return f"Aufgabe #{tid} aktualisiert."
+            return f"Update failed: {e}"
+        return f"Task #{tid} updated."
 
-    return ("Unbekannte Aktion. Erlaubt: create, list, update, complete, delete.")
+    return ("Unknown action. Allowed: create, list, update, complete, delete.")

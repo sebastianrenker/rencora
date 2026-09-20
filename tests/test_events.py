@@ -1,4 +1,4 @@
-"""Tests fuer das proaktive Event-System und den Command-Produzenten."""
+"""Tests for the proactive event system and the command producer."""
 
 import sys
 from pathlib import Path
@@ -27,12 +27,12 @@ def test_record_pending_dismiss(tmp_path, monkeypatch):
 
 def test_events_tool(tmp_path, monkeypatch):
     _fresh_db(tmp_path, monkeypatch)
-    assert "Keine offenen" in events({"action": "list"})
+    assert "No open" in events({"action": "list"})
     eid = db.record_event("test.failed", {"label": "pytest", "code": 2})
     listing = events({"action": "list"})
     assert "pytest" in listing and "Exit 2" in listing
-    assert "abgehakt" in events({"action": "dismiss", "id": eid})
-    assert "Keine offenen" in events({"action": "list"})
+    assert "dismissed" in events({"action": "dismiss", "id": eid})
+    assert "No open" in events({"action": "list"})
 
 
 def test_check_command_records_on_failure(tmp_path, monkeypatch):

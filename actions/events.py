@@ -1,7 +1,7 @@
-"""actions/events.py — proaktive Ereignisse abrufen (Teil 8).
+"""actions/events.py — fetch proactive events (part 8).
 
-Nur-Informieren: listet offene Ereignisse (z.B. fehlgeschlagene Builds/Tests)
-und markiert sie auf Wunsch als abgehandelt. Fuehrt selbst nichts aus.
+Inform-only: lists open events (e.g. failed builds/tests) and marks them
+as handled on request. Does not execute anything itself.
 """
 
 from __future__ import annotations
@@ -34,14 +34,14 @@ def events(parameters=None, player=None) -> str:
         try:
             eid = int(p.get("id"))
         except (TypeError, ValueError):
-            return "Zum Abhaken wird die Ereignis-id benoetigt."
-        return (f"Ereignis #{eid} abgehakt." if mark_event_handled(eid)
-                else f"Kein offenes Ereignis mit id {eid}.")
+            return "The event id is required to dismiss it."
+        return (f"Event #{eid} dismissed." if mark_event_handled(eid)
+                else f"No open event with id {eid}.")
 
     if action == "list":
         evs = pending_events()
         if not evs:
-            return "Keine offenen Ereignisse."
-        return f"{len(evs)} offene(s) Ereignis(se):\n" + "\n".join(_fmt(e) for e in evs)
+            return "No open events."
+        return f"{len(evs)} open event(s):\n" + "\n".join(_fmt(e) for e in evs)
 
-    return "Unbekannte Aktion. Erlaubt: list, dismiss."
+    return "Unknown action. Allowed: list, dismiss."

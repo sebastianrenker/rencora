@@ -1,4 +1,4 @@
-"""Tests fuer den Markdown-Gedaechtnis-Vault-Export."""
+"""Tests for the Markdown memory vault export."""
 
 import sys
 from pathlib import Path
@@ -16,34 +16,34 @@ def _setup(tmp_path, monkeypatch):
     db.init_db()
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     import memory.memory_manager as mm
-    monkeypatch.setattr(mm, "load_memory", lambda: {"preferences": {"stil": {"value": "direkt"}}})
+    monkeypatch.setattr(mm, "load_memory", lambda: {"preferences": {"style": {"value": "direct"}}})
 
 
 def test_export_creates_markdown(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    db.create_todo("Release testen", priority=2)
-    db.insert_knowledge("manual", "", "Rencora nutzt DPAPI fuer Secrets")
+    db.create_todo("Test release", priority=2)
+    db.insert_knowledge("manual", "", "Rencora uses DPAPI for secrets")
 
     out = vault({"action": "export"})
-    assert "exportiert" in out
+    assert "exported" in out
 
     root = tmp_path / "RENCORA Vault"
     for name in ("index.md", "memories.md", "knowledge.md", "tasks.md"):
         assert (root / name).exists(), name
     assert "DPAPI" in (root / "knowledge.md").read_text(encoding="utf-8")
-    assert "Release testen" in (root / "tasks.md").read_text(encoding="utf-8")
-    assert "direkt" in (root / "memories.md").read_text(encoding="utf-8")
+    assert "Test release" in (root / "tasks.md").read_text(encoding="utf-8")
+    assert "direct" in (root / "memories.md").read_text(encoding="utf-8")
 
 
 def test_status_reports_path(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    assert "Noch kein Vault" in vault({"action": "status"})
+    assert "No vault" in vault({"action": "status"})
     vault({"action": "export"})
     assert "index.md" in vault({"action": "status"})
 
 
 def test_path_outside_home_falls_back(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    # Ein Pfad ausserhalb des Home darf nicht akzeptiert werden -> Standardpfad
+    # A path outside home must not be accepted -> default path
     root = vault_mod._safe_root("C:/Windows/Temp/evil")
     assert (tmp_path in root.parents) or (root == tmp_path / "RENCORA Vault")

@@ -1,30 +1,29 @@
 """
 actions/calendar_mail.py
 
-NEUE DATEI - Kalender- und E-Mail-Zugriff fuer RENCORA (Google Calendar +
-Gmail API). Schliesst die fehlende "Was steht heute an / lies mir die
-wichtigen Mails vor"-Luecke.
+NEW FILE - calendar and email access for RENCORA (Google Calendar +
+Gmail API). Closes the missing "What's on today / read me the
+important mails" gap.
 
-Warum Google APIs statt z.B. Outlook-COM: Sebastian nutzt laut den
-bisherigen Modulen (flight_finder, browser_control) bereits viel
-Web-zentrierte Automatisierung; Google Calendar/Gmail laufen
-plattformunabhaengig (Windows/macOS/Linux) ueber dieselbe REST-API,
-waehrend Outlook-COM nur unter Windows mit installiertem Outlook
-funktioniert. Falls du stattdessen lokales Outlook willst, sag
-Bescheid - das waere ein separates drop-in Modul mit identischer
-oeffentlicher Funktionssignatur (calendar_mail(parameters, player) /
-get_upcoming_events() / get_unread_important_mail()), austauschbar ohne
-main.py oder proactive_engine.py anzufassen.
+Why Google APIs instead of e.g. Outlook COM: according to the existing
+modules (flight_finder, browser_control) Sebastian already uses a lot of
+web-centric automation; Google Calendar/Gmail run platform-independently
+(Windows/macOS/Linux) over the same REST API, while Outlook COM only
+works on Windows with Outlook installed. If you want local Outlook
+instead, let me know - that would be a separate drop-in module with an
+identical public function signature (calendar_mail(parameters, player) /
+get_upcoming_events() / get_unread_important_mail()), swappable without
+touching main.py or proactive_engine.py.
 
-SETUP (einmalig):
-1. https://console.cloud.google.com -> neues Projekt -> "Google
-   Calendar API" und "Gmail API" aktivieren.
-2. OAuth-Client-ID erstellen (Typ "Desktop App"), JSON herunterladen,
-   speichern unter: config/google_oauth_client.json
+SETUP (one-time):
+1. https://console.cloud.google.com -> new project -> enable "Google
+   Calendar API" and "Gmail API".
+2. Create an OAuth client ID (type "Desktop App"), download the JSON,
+   save it under: config/google_oauth_client.json
 3. pip install google-auth-oauthlib google-api-python-client
-4. Beim ersten Aufruf eines Kalender/Mail-Tools oeffnet sich einmalig
-   ein Browserfenster zur Anmeldung; danach liegt ein Token unter
-   ~/.rencora/google_token.json und der Login wird automatisch erneuert.
+4. On the first call of a calendar/mail tool a browser window opens
+   once for sign-in; afterwards a token is stored under
+   ~/.rencora/google_token.json and the login is renewed automatically.
 
 TOOL-DECLARATION (main.py TOOL_DECLARATIONS, siehe PATCH_main.py.txt):
     {
@@ -91,9 +90,9 @@ def _client_secret_path() -> Path:
 
 def _get_credentials():
     """
-    Laedt/erneuert die OAuth-Credentials. Wirft eine sprechende
-    Exception, wenn die Einrichtung fehlt - der Caller faengt das ab
-    und gibt dem Nutzer eine klare Anleitung statt einem Traceback.
+    Loads/renews the OAuth credentials. Raises a meaningful
+    exception if the setup is missing - the caller catches that
+    and gives the user clear instructions instead of a traceback.
     """
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -151,9 +150,9 @@ def _humanize_delta(target: datetime) -> str:
 
 def get_upcoming_events(within_minutes: int = 10) -> list[dict]:
     """
-    Liefert Kalendertermine, die innerhalb von `within_minutes` Minuten
-    beginnen. Gibt bei fehlender Konfiguration/Fehler eine leere Liste
-    zurueck (nie eine Exception) - das ist die Erwartung von
+    Returns calendar events that start within `within_minutes` minutes.
+    Returns an empty list on missing configuration/error (never an
+    exception) - that is the expectation of
     proactive_engine.check_upcoming_calendar_event.
     """
     try:
@@ -195,7 +194,7 @@ def get_upcoming_events(within_minutes: int = 10) -> list[dict]:
 
 
 def get_unread_important_mail() -> list[dict]:
-    """Liefert ungelesene, von Gmail als wichtig markierte Mails. Leere Liste statt Exception bei Fehler."""
+    """Returns unread mails marked important by Gmail. Empty list instead of an exception on error."""
     try:
         service = _gmail_service()
     except Exception:

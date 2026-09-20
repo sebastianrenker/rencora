@@ -346,8 +346,8 @@ def _detect_default_browser() -> str:
 
 class _BrowserSession:
     """
-    Bir tarayıcı örneği için tam oturum.
-    Tüm tarayıcılar launch_persistent_context ile gerçek profil üzerinde açılır.
+    A full session for one browser instance.
+    All browsers are opened on the real profile via launch_persistent_context.
     """
 
     def __init__(self, browser_name: str):
@@ -408,8 +408,8 @@ class _BrowserSession:
 
     async def _launch(self):
         """
-        Tarayıcıyı gerçek kullanıcı profiliyle başlatır.
-        Context zaten açıksa hiçbir şey yapmaz.
+        Starts the browser with the real user profile.
+        Does nothing if the context is already open.
         """
         if self._context is not None:
             return
@@ -735,7 +735,7 @@ class _BrowserSession:
         return f"{self.browser_name} closed."
 
 class _SessionRegistry:
-    """Tüm aktif tarayıcı oturumlarını yönetir."""
+    """Manages all active browser sessions."""
 
     def __init__(self):
         self._sessions:       dict[str, _BrowserSession] = {}

@@ -71,25 +71,25 @@ _FORBIDDEN = ("__", "import", "eval", "exec", "compile", "globals", "locals",
               "getattr", "setattr", "vars", "subprocess", "ctypes", "winreg",
               "os.system", "popen", "open(")
 
-# Bloße Namen, die im generierten Code nicht vorkommen duerfen (Zugriff auf
-# Builtins/Module fuer Code-Ausfuehrung, Import oder Prozessstart).
+# Bare names that must not appear in the generated code (access to
+# builtins/modules for code execution, import, or process start).
 _FORBIDDEN_NAMES = frozenset({
     "eval", "exec", "compile", "__import__", "getattr", "setattr", "delattr",
     "vars", "globals", "locals", "open", "input", "breakpoint", "memoryview",
     "os", "sys", "subprocess", "ctypes", "winreg", "importlib", "builtins",
 })
-# Attributnamen, die einen Sandbox-Ausbruch/Prozessstart bedeuten. Legitime
-# pathlib-/shutil-Methoden (read_text, write_text, open, copy2 ...) bleiben erlaubt.
+# Attribute names that would mean a sandbox escape/process start. Legitimate
+# pathlib/shutil methods (read_text, write_text, open, copy2 ...) stay allowed.
 _FORBIDDEN_ATTRS = frozenset({
     "system", "popen", "spawn", "getattr", "setattr", "delattr",
 })
 
 
 def _is_code_safe(code: str) -> bool:
-    """Zweistufig: schneller Substring-Vorfilter, dann strukturelle AST-Pruefung.
-    Die AST-Pruefung faengt Importe, Dunder-Zugriffe und gefaehrliche Aufrufe
-    unabhaengig von Formatierung/Schreibweise ab (robuster als reine Textsuche).
-    Nicht parsebarer Code gilt als unsicher."""
+    """Two-stage: fast substring pre-filter, then structural AST check.
+    The AST check catches imports, dunder access and dangerous calls
+    regardless of formatting/spelling (more robust than pure text search).
+    Code that cannot be parsed is treated as unsafe."""
     low = code.lower()
     if any(tok in low for tok in _FORBIDDEN):
         return False

@@ -1,38 +1,37 @@
 """
 actions/task_planner.py
 
-NEUE DATEI - generischer Mehrschritt-Planer fuer ALLTAGSAUFGABEN (nicht
-Code - dafuer gibt es bereits dev_agent.py). Schliesst die Luecke, dass
-"Buch mir was und sag der Gruppe Bescheid" heute zwei/drei einzelne
-Tool-Aufrufe braeuchte, die das LLM selbst orchestrieren muss, statt
-dass eine Anfrage automatisch in Tool-Schritte zerlegt wird.
+NEW FILE - generic multi-step planner for EVERYDAY TASKS (not code -
+dev_agent.py already exists for that). Closes the gap that
+"Book me something and let the group know" would today need two/three
+separate tool calls that the LLM has to orchestrate itself, instead of
+a request being automatically broken down into tool steps.
 
-WARUM EIN EIGENES MODUL UND NICHT agent_task ERWEITERN:
-agent_task existiert in main.py laut Prompt bereits als Sammelbegriff
-fuer "komplexe Mehrschritt-Planung", wird aber nirgends in den
-TOOL_DECLARATIONS/​_execute_tool als eigenstaendiges Tool implementiert
-(es wird nur im Prompt referenziert: "agent_task: ONLY for complex,
-multi-step planning"). Dieses Modul liefert die fehlende Implementierung
-fuer genau dieses Tool, ohne mit dev_agent.py (Code-Projekte) zu
-kollidieren.
+WHY A SEPARATE MODULE AND NOT EXTENDING agent_task:
+agent_task already exists in main.py per the prompt as an umbrella term
+for "complex multi-step planning", but is nowhere implemented as a
+standalone tool in TOOL_DECLARATIONS/_execute_tool (it is only referenced
+in the prompt: "agent_task: ONLY for complex, multi-step planning").
+This module provides the missing implementation for exactly this tool,
+without colliding with dev_agent.py (code projects).
 
-ARCHITEKTUR:
-1. PLANNER (Gemini Flash, wie in dev_agent.py): zerlegt die
-   natuerlichsprachige Anfrage in eine Liste von Schritten, jeder Schritt
-   = genau ein vorhandenes Tool + dessen Parameter (siehe ALLOWED_TOOLS
-   unten - bewusst eine Allowlist, damit der Planner niemals ein Tool
-   "erfindet").
-2. EXECUTOR: fuehrt die Schritte sequenziell aus, indem er dieselben
-   actions/*.py-Funktionen aufruft, die main.py auch direkt nutzt -
-   kein Duplizieren von Logik, nur Orchestrierung.
-3. Nach jedem Schritt darf der Planner (re-)bewerten, ob der naechste
-   Schritt noch passt (z.B. wenn web_search keine Ergebnisse liefert,
-   macht "Tisch buchen" mit einem Fantasie-Restaurant keinen Sinn) -
-   das ist die "plan -> execute -> reflect"-Schleife, nicht starres
-   Abarbeiten einer Liste.
-4. Jeder Schritt wird ueber `speak` kurz zwischenkommentiert (sofern
-   uebergeben), damit der Nutzer mitbekommt, dass gerade mehrstufig
-   gearbeitet wird - genau wie dev_agent das fuer Code-Projekte tut.
+ARCHITECTURE:
+1. PLANNER (Gemini Flash, as in dev_agent.py): breaks the
+   natural-language request into a list of steps, each step
+   = exactly one existing tool + its parameters (see ALLOWED_TOOLS
+   below - deliberately an allowlist so the planner never "invents"
+   a tool).
+2. EXECUTOR: runs the steps sequentially by calling the same
+   actions/*.py functions that main.py also uses directly -
+   no duplication of logic, only orchestration.
+3. After each step the planner may (re-)evaluate whether the next
+   step still fits (e.g. if web_search returns no results,
+   "book a table" at a fantasy restaurant makes no sense) -
+   this is the "plan -> execute -> reflect" loop, not rigidly
+   working through a list.
+4. Each step is briefly commented via `speak` (if provided), so the
+   user notices that a multi-step task is running - just as dev_agent
+   does for code projects.
 
 TOOL-DECLARATION (main.py TOOL_DECLARATIONS, siehe PATCH_main.py.txt):
     {
@@ -72,11 +71,11 @@ _allowed_tools = build_tool_registry
 
 def _inject_previous_result(params: dict, previous_result: str) -> dict:
     """
-    Sehr einfache Heuristik: Felder, die typischerweise Freitext
-    transportieren (message_text, value, query), bekommen das vorherige
-    Ergebnis angehaengt, falls needs_previous_result gesetzt war. Bewusst
-    simpel gehalten - fuer komplexere Faelle soll der Planner stattdessen
-    den Wert direkt selbst formulieren und needs_previous_result weglassen.
+    Very simple heuristic: fields that typically carry free text
+    (message_text, value, query) get the previous result appended if
+    needs_previous_result was set. Kept deliberately simple - for more
+    complex cases the planner should instead formulate the value directly
+    itself and leave out needs_previous_result.
     """
     for field in ("message_text", "value", "query", "title"):
         if field in params and isinstance(params[field], str):

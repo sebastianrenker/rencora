@@ -1,12 +1,12 @@
 """
 tests/test_cursor_engine.py
 
-Unit-Tests für brain_input/cursor_engine.py.
+Unit tests for brain_input/cursor_engine.py.
 
-Wie bei gesture_classifier.py: reine Logiktests mit synthetischen
-HandLandmarks, hier zusätzlich mit einer manuell steuerbaren Fake-Uhr
-(statt time.monotonic), damit Doppel-Pinch-/Hold-Timing deterministisch
-und ohne echte Wartezeit getestet werden kann.
+As with gesture_classifier.py: pure logic tests with synthetic
+HandLandmarks, here additionally with a manually controllable fake clock
+(instead of time.monotonic), so that double-pinch/hold timing can be
+tested deterministically and without real waiting time.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ WRIST_POS = (0.5, 0.9, 0.0)
 
 
 class FakeClock:
-    """Manuell vorspulbare Uhr für deterministische Zeit-basierte Tests."""
+    """Manually advanceable clock for deterministic time-based tests."""
 
     def __init__(self, start: float = 0.0) -> None:
         self._now = start
@@ -47,7 +47,7 @@ def make_hand(
     thumb_middle_touch: bool = False,
     spread: float = 1.0,
 ) -> HandLandmarks:
-    """Analog zu tests/test_gesture_classifier.py::make_hand, um Duplikation zu vermeiden minimal erweitert."""
+    """Analogous to tests/test_gesture_classifier.py::make_hand, minimally extended to avoid duplication."""
     pinch_point = (0.55, 0.5, 0.0)
     thumb_middle_point = (0.5, 0.6, 0.0)
 
@@ -83,7 +83,7 @@ def make_hand(
 
 
 class FakeController:
-    """Zeichnet jeden Aufruf auf, statt echte Mausaktionen auszuführen."""
+    """Records every call instead of performing real mouse actions."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple]] = []

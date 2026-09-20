@@ -246,10 +246,10 @@ class _VisionSession:
         return self._session is not None
 
     def set_broadcast_fn(self, fn) -> None:
-        """Registriert eine async-Callback-Funktion fn(dict), die bei jeder
-        fertigen Antwort zusätzlich zum lokalen player.write_log() aufgerufen
-        wird — z.B. DashboardServer.broadcast(), damit Handy/iPad-Clients die
-        Objekterkennungs-Antwort ebenfalls live sehen/vorlesen können."""
+        """Registers an async callback function fn(dict) that is called on every
+        finished response in addition to the local player.write_log() —
+        e.g. DashboardServer.broadcast(), so that phone/iPad clients can also
+        see/read out the object-recognition response live."""
         self._broadcast_fn = fn
 
     def _run_event_loop(self) -> None:
@@ -445,9 +445,9 @@ def warmup_session(player=None) -> None:
         print(f"[Vision]   Warmup failed: {e}")
 
 def register_broadcast(fn) -> None:
-    """Wird einmalig beim Programmstart aufgerufen (siehe main.py), damit
-    Vision-Antworten — egal ob durch PC-Kamera oder Handy-Foto ausgelöst —
-    auch an alle per Dashboard/App verbundenen Geräte gesendet werden."""
+    """Called once at program start (see main.py) so that vision
+    responses — whether triggered by the PC camera or a phone photo —
+    are also sent to all devices connected via the dashboard/app."""
     _session.set_broadcast_fn(fn)
 
 
@@ -457,22 +457,22 @@ def analyze_external_image(
     user_text:   str,
     player=None,
 ) -> bool:
-    """Wie screen_process(), aber für Bilder, die NICHT von der lokalen PC-
-    Kamera/dem Screen stammen, sondern z.B. von der RENCORA Handy/iPad-App
-    hochgeladen wurden. Nutzt exakt dieselbe Gemini-Live-Vision-Session wie
-    die PC-Objekterkennung, damit Verhalten und Antwortqualität identisch
-    sind — nur die Bildquelle unterscheidet sich.
+    """Like screen_process(), but for images that do NOT come from the local
+    PC camera/screen, but were uploaded e.g. from the RENCORA phone/iPad app.
+    Uses exactly the same Gemini live vision session as the PC object
+    recognition, so behavior and response quality are identical — only the
+    image source differs.
     """
-    user_text = (user_text or "Was siehst du? Beschreibe kurz, was das Objekt ist und wofür es verwendet wird.").strip()
+    user_text = (user_text or "What do you see? Briefly describe what the object is and what it is used for.").strip()
 
     if not image_bytes:
-        print("[Vision]   Kein Bild übergeben — abgebrochen")
+        print("[Vision]   No image provided — aborted")
         return False
 
     try:
         _ensure_session(player=player)
     except Exception as e:
-        print(f"[Vision]  Session konnte nicht gestartet werden: {e}")
+        print(f"[Vision]  Session could not be started: {e}")
         return False
 
     try:

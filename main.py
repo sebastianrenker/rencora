@@ -212,11 +212,10 @@ class BasiLive:
 
     def _on_hologram_command(self, command: dict) -> None:
         """
-        Wird aufgerufen, wenn ein Gesten- oder Sprachbefehl im Neural
-        Hologram OS erkannt wurde (siehe CommandRouter.broadcast() in
-        Neural Hologram OS). Nutzt bevorzugt raw_text (die tatsaechlich
-        gesprochenen Worte), damit RENCORA denselben natuerlichsprachigen
-        Kontext bekommt wie bei einer normalen Spracheingabe.
+        Called when a gesture or voice command is recognized in Neural
+        Hologram OS (see CommandRouter.broadcast() in Neural Hologram OS).
+        Prefers raw_text (the actually spoken words), so that RENCORA gets
+        the same natural-language context as with a normal voice input.
         """
         text = command.get("raw_text")
         if not text:
@@ -254,8 +253,8 @@ class BasiLive:
         return self._tunnel.status, url, auto
 
     def _open_dashboard_page(self, path: str) -> bool:
-        """Oeffnet eine Dashboard-Seite (z.B. 'hologram', 'hud', 'visualizer')
-        im Standardbrowser. Nur moeglich, wenn der Dashboard-Server laeuft."""
+        """Opens a dashboard page (e.g. 'hologram', 'hud', 'visualizer')
+        in the default browser. Only possible if the dashboard server is running."""
         dash = getattr(self, "_dashboard", None)
         if not dash:
             return False
@@ -616,10 +615,10 @@ class BasiLive:
             self._dashboard.set_connect_callback(self._on_phone_connected)
 
             async def _dashboard_supervised():
-                """Frueher: create_task(serve()) - stuerzte serve() ab, verschwand
-                der Fehler lautlos (Task nie ausgewertet, print in fensterloser
-                exe unsichtbar). Jetzt: Fehler landen in dashboard_error.log
-                neben der exe UND im Activity Log der Oberflaeche."""
+                """Previously: create_task(serve()) - if serve() crashed, the
+                error vanished silently (the task was never awaited, print
+                invisible in the windowless exe). Now: errors land in
+                dashboard_error.log next to the exe AND in the UI's activity log."""
                 try:
                     await self._dashboard.serve()
                 except Exception:
@@ -630,7 +629,7 @@ class BasiLive:
                     except Exception:
                         pass
                     try:
-                        self.ui.write_log("SYS: Dashboard-Server abgestuerzt - Details in dashboard_error.log")
+                        self.ui.write_log("SYS: Dashboard server crashed - details in dashboard_error.log")
                     except Exception:
                         pass
 
@@ -643,12 +642,12 @@ class BasiLive:
                 from actions.screen_processor import register_broadcast
                 register_broadcast(self._dashboard.broadcast)
             except Exception as e:
-                print(f"[Dashboard] Vision-Broadcast nicht verdrahtet: {e}")
+                print(f"[Dashboard] Vision broadcast not wired: {e}")
         except Exception as e:
             print(f"[Dashboard] Disabled: {e}")
             try:
                 with open(BASE_DIR / "dashboard_error.log", "a", encoding="utf-8") as f:
-                    f.write(f"Dashboard konnte nicht erstellt werden: {e}\n{traceback.format_exc()}\n")
+                    f.write(f"Dashboard could not be created: {e}\n{traceback.format_exc()}\n")
             except Exception:
                 pass
             self._dashboard = None

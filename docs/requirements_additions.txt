@@ -1,16 +1,16 @@
-# Ergänzung zu requirements.txt — neue optionale Abhängigkeiten
+# Addition to requirements.txt — new optional dependencies
 
-Diese Zeilen zur bestehenden RENKER_V21/requirements.txt hinzufügen.
-Alle sind in try/except eingebunden — fehlt ein Paket, deaktiviert sich
-nur das jeweilige Feature, der Rest von RENCORA bleibt unberührt.
+Add these lines to the existing RENKER_V21/requirements.txt.
+All are wrapped in try/except — if a package is missing, only the
+respective feature is disabled, the rest of RENCORA is unaffected.
 
-# Kalender/Mail (Punkt 2 — actions/calendar_mail.py)
+# Calendar/mail (item 2 — actions/calendar_mail.py)
 google-auth-oauthlib
 google-api-python-client
 
-# Proaktivitäts-Engine (Punkt 1 — core/proactive_engine.py)
-# psutil ist bereits in requirements.txt vorhanden — keine neue Abhängigkeit.
+# Proactivity engine (item 1 — core/proactive_engine.py)
+# psutil is already present in requirements.txt — no new dependency.
 
-# Notification-Watcher (Punkt 6 — actions/notification_watcher.py), nur Windows
+# Notification watcher (item 6 — actions/notification_watcher.py), Windows only
 winrt-Windows.UI.Notifications.Management; sys_platform == "win32"
 winrt-Windows.UI.Notifications; sys_platform == "win32"

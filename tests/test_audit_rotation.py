@@ -1,4 +1,4 @@
-"""Tests fuer die Groessen-Rotation des Audit-Logs."""
+"""Tests for the size-based rotation of the audit log."""
 
 import sys
 from pathlib import Path

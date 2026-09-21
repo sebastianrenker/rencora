@@ -33,7 +33,7 @@ def embed(text: str) -> list[float]:
     vec = [0.0] * DIM
     toks = _tokens(text)
     feats = list(toks)
-    feats += [f"{a}_{b}" for a, b in zip(toks, toks[1:])]  # Bigramme fuer Kontext
+    feats += [f"{a}_{b}" for a, b in zip(toks, toks[1:])]  # bigrams for context
     for f in feats:
         h = _hash(f)
         idx = h % DIM

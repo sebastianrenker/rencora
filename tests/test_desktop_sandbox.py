@@ -1,4 +1,4 @@
-"""Tests fuer die AST-gestuetzte Sandbox-Pruefung des generierten Desktop-Codes."""
+"""Tests for the AST-based sandbox check of the generated desktop code."""
 
 import sys
 from pathlib import Path

@@ -46,7 +46,7 @@ DISCORD_BRIDGE_PORT = 8765
 
 class DiscordBridge:
     def __init__(self, basi):
-        """basi: die laufende BasiLive-Instanz aus main.py (fuer Session-Zugriff)."""
+        """basi: the running BasiLive instance from main.py (for session access)."""
         self.basi = basi
         self._ws_clients: set = set()
 

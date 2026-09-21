@@ -478,7 +478,7 @@ def analyze_external_image(
     try:
         image_bytes, mime_type = _compress(image_bytes, source_format="JPEG" if "jpeg" in mime_type else "PNG")
     except Exception as e:
-        print(f"[Vision]   Komprimierung fehlgeschlagen, sende Original: {e}")
+        print(f"[Vision]   Compression failed, sending the original: {e}")
 
     print(f"[Vision]  Externes Bild (App): {len(image_bytes):,} bytes — '{user_text[:80]}'")
     _session.analyze(image_bytes, mime_type, user_text)

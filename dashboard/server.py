@@ -140,9 +140,9 @@ def _firewall_settings() -> tuple[bool, bool]:
 def _ensure_network_access(port: int) -> None:
     """Cross-platform, best-effort: open port in the OS firewall for LAN access.
 
-    Runs in a background thread — never blocks uvicorn startup. Die eingehende
-    Regel ist auf das lokale Subnetz beschraenkt (nur Geraete im selben Netz,
-    z. B. das eigene Handy), niemals fuer beliebige entfernte Hosts.
+    Runs in a background thread — never blocks uvicorn startup. The inbound
+    rule is limited to the local subnet (only devices on the same network,
+    e.g. your own phone), never for arbitrary remote hosts.
 
     Windows : writes a .bat file, runs it elevated via Windows ShellExecuteW
               (native UAC dialog, guaranteed to appear). One-time setup.
@@ -635,11 +635,11 @@ class DashboardServer:
         @app.get("/api/globe-news")
         async def globe_news(country: str = "de"):
             """
-            Nachrichten pro Land — nutzt die gemeinsame Engine in
-            core/news_engine.py (mehrere Quellen quer durchs Spektrum,
-            feste Bias-Einstufung, Batch-Uebersetzung, 10-Minuten-Cache).
-            Der blockierende Abruf laeuft im Executor, damit der
-            Event-Loop frei bleibt.
+            News per country — uses the shared engine in
+            core/news_engine.py (several sources across the spectrum,
+            a fixed bias rating, batch translation, 10-minute cache).
+            The blocking fetch runs in the executor, so the event loop
+            stays free.
             """
             try:
                 from core.news_engine import fetch_news

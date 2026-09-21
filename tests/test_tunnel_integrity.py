@@ -1,4 +1,4 @@
-"""Tests fuer die cloudflared-Integritaetspruefung (SHA-256, Versions-Pin)."""
+"""Tests for the cloudflared integrity check (SHA-256, version pin)."""
 
 import hashlib
 import platform

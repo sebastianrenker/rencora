@@ -119,9 +119,9 @@ def render_globe_rgba(size: int, lon0_deg: float, lat0_deg: float,
 def project_point(lat_deg: float, lon_deg: float,
                   lat0_deg: float, lon0_deg: float) -> tuple[float, float] | None:
     """
-    Vorwaerts-Projektion fuer das Gradnetz-Overlay: (lat, lon) ->
-    normierte Kugelkoordinaten (x, y in -1..1; Bildschirm-y nach unten).
-    None fuer Punkte auf der Kugelrueckseite.
+    Forward projection for the graticule overlay: (lat, lon) ->
+    normalized sphere coordinates (x, y in -1..1; screen y pointing down).
+    None for points on the back side of the sphere.
     """
     import math
     lat, lon = math.radians(lat_deg), math.radians(lon_deg)

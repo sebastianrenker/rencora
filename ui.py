@@ -94,8 +94,8 @@ _svg_icon_cache: dict = {}
 
 
 def svg_icon(name: str, color: str, size: int) -> QPixmap | None:
-    """Lucide-Outline-Icon (assets/icons/<name>.svg) in gewuenschter Farbe
-    und Groesse rendern — gecacht. None, wenn Datei/QtSvg fehlt."""
+    """Render a Lucide outline icon (assets/icons/<name>.svg) in the desired
+    color and size — cached. None if the file/QtSvg is missing."""
     key = (name, color, size)
     if key in _svg_icon_cache:
         return _svg_icon_cache[key]
@@ -153,7 +153,7 @@ def set_panel_alpha(pct: int) -> None:
 
 
 def rgba(hex_color: str, alpha: int | None = None) -> str:
-    """Stylesheet-taugliches rgba() aus Hex + (Panel-)Alpha."""
+    """Stylesheet-ready rgba() from hex + (panel) alpha."""
     a = PANEL_ALPHA if alpha is None else alpha
     c = QColor(hex_color)
     return f"rgba({c.red()},{c.green()},{c.blue()},{a})"
@@ -378,8 +378,8 @@ class HudCanvas(QWidget):
         self.update()
 
     def set_animations_enabled(self, on: bool) -> None:
-        """Aus = Timer stoppen; das Canvas friert im aktuellen Zustand ein
-        (statisches Rendering), statt weiter 60x/s neu zu zeichnen."""
+        """Off = stop the timer; the canvas freezes in its current state
+        (static rendering) instead of redrawing 60x/s."""
         self.animations_enabled = on
         if on and not self._tmr.isActive():
             self._tmr.start(16)
@@ -510,9 +510,9 @@ class HudCanvas(QWidget):
         self.update()
 
     def _atmosphere_layer(self, W: int, H: int) -> QPixmap:
-        """Hintergrund-Atmosphaere wie im Referenzbild: weiches radiales
-        Gluehen von der Mitte, sehr feines Gitter, verstreute Partikel-
-        Lichtpunkte. Einmalig berechnet und gecacht (Groesse+Akzent)."""
+        """Background atmosphere as in the reference image: a soft radial
+        glow from the center, a very fine grid, scattered particle
+        light points. Computed once and cached (size+accent)."""
         key = (W, H, C.PRI, PANEL_ALPHA)
         if getattr(self, "_atmo_key", None) == key:
             return self._atmo_px
@@ -793,10 +793,10 @@ class HudCanvas(QWidget):
 
     def _paint_globe(self, p, cx: float, cy: float, fw: float) -> None:
         """
-        Texturierter Erd-Globus (orthografische Projektion, Europa-zentriert)
-        als Duotone im aktiven Akzent — gerendert von core/globe_render.py,
-        hier nur gecacht angezeigt plus Gradnetz- und Atmosphaeren-Overlay.
-        Cache-Schluessel: Groesse, Projektionslaenge (Atem-Rotation), Farben.
+        Textured Earth globe (orthographic projection, Europe-centered)
+        as a duotone in the active accent — rendered by core/globe_render.py,
+        here only shown cached plus a graticule and atmosphere overlay.
+        Cache key: size, projection longitude (breathing rotation), colors.
         """
         try:
             from core.globe_render import render_globe_rgba, project_point
@@ -863,11 +863,11 @@ class HudCanvas(QWidget):
 
     def _paint_solid_double_ring(self, p, cx: float, cy: float, fw: float, ha: int) -> None:
         """
-        Zeichnet zwei durchgezogene, leuchtende Ringe (Cyan außen, Grün
-        innen) um das zentrale Logo, plus 'SYSTEM ONLINE' oben am Ring
-        und 'CORE 01' / 'SYS A1' Tags seitlich — siehe Referenz-Dashboard.
-        Pulsiert leicht mit dem bestehenden Halo-Wert `ha`, bleibt aber
-        auch im Idle-Zustand klar sichtbar (Mindest-Alpha).
+        Draws two solid, glowing rings (cyan outer, green inner) around the
+        central logo, plus a 'SYSTEM ONLINE' tag at the top of the ring
+        and 'CORE 01' / 'SYS A1' tags on the sides — see the reference dashboard.
+        Pulses slightly with the existing halo value `ha`, but stays
+        clearly visible even in the idle state (minimum alpha).
         """
         outer_r = fw * 0.335
         inner_r = fw * 0.295
@@ -959,9 +959,9 @@ class HudCanvas(QWidget):
 
     def _paint_center_logo(self, p, cx: float, cy: float, fw: float, ha: int) -> None:
         """
-        Zeichnet das echte Renker-Industries-Logo (renker_logo.png, mit
-        Alpha-Kanal) zentriert ueber den HUD-Ringen. Faellt auf einen
-        schlichten 'RENCORA'-Schriftzug zurueck, wenn die Datei fehlt.
+        Draws the real Renker Industries logo (renker_logo.png, with an
+        alpha channel) centered over the HUD rings. Falls back to a
+        simple 'RENCORA' wordmark if the file is missing.
         """
         glow_col = C.MUTED_C if self.muted else C.PRI
 
@@ -1192,8 +1192,8 @@ class ChamferButton(QPushButton):
         self.setFixedHeight(34)
 
     def _animate_hover(self, target: float) -> None:
-        """Sanftes Ein-/Ausblenden des Hover-Zustands (140 ms) statt
-        hartem Umschalten — ruhige Mikro-Animation."""
+        """Smooth fade in/out of the hover state (140 ms) instead of
+        hard switching — a calm micro-animation."""
         from PyQt6.QtCore import QVariantAnimation, QEasingCurve
         if self._hover_anim is not None:
             self._hover_anim.stop()
@@ -1269,11 +1269,11 @@ class ChamferButton(QPushButton):
 
 class StatusStripItem(QWidget):
     """
-    Kompaktes, horizontales Statusfeld mit Icon, Label, Wert und Mini-
-    Sparkline — für die untere Statusleiste (siehe Referenz-Dashboard:
-    NET STATUS / CONNECTION / DATA FLOW / MEMORY / CPU LOAD). Nutzt
-    dasselbe Sparkline-Verfahren wie MetricBar, nur platzsparender und
-    horizontal statt vertikal angeordnet.
+    Compact, horizontal status field with icon, label, value and a mini
+    sparkline — for the bottom status bar (see the reference dashboard:
+    NET STATUS / CONNECTION / DATA FLOW / MEMORY / CPU LOAD). Uses the
+    same sparkline method as MetricBar, only more space-saving and
+    arranged horizontally instead of vertically.
     """
 
     def __init__(self, icon: str, label: str, color: str = C.PRI, parent=None):
@@ -1334,11 +1334,11 @@ class StatusStripItem(QWidget):
 
 class GlobalNodeMapWidget(QWidget):
     """
-    Kompakte, stilisierte Weltkarte mit pulsierenden Verbindungsknoten —
-    passend zur Statusleiste (siehe Referenz-Dashboard: GLOBAL NODE MAP).
-    Rein dekorativ als Live-Status-Kachel; für die echte interaktive
-    Weltkarte mit Nachrichten pro Land siehe das Remote-Dashboard (/globe),
-    erreichbar über den REMOTE CONTROL-Knopf.
+    Compact, stylized world map with pulsing connection nodes —
+    matching the status bar (see the reference dashboard: GLOBAL NODE MAP).
+    Purely decorative as a live-status tile; for the real interactive
+    world map with news per country see the remote dashboard (/globe),
+    reachable via the REMOTE CONTROL button.
     """
 
 
@@ -1398,9 +1398,9 @@ class GlobalNodeMapWidget(QWidget):
 
 
 class TempGaugeItem(QWidget):
-    """AI CORE TEMP als rundes Halbkreis-Gauge mit Skala 0-100 °C und
-    Zeiger (Referenz-Dashboard, unterste Kachelreihe) — gleiche set_value-
-    Schnittstelle wie StatusStripItem."""
+    """AI CORE TEMP as a round semicircle gauge with a 0-100 °C scale and
+    a needle (reference dashboard, bottom tile row) — same set_value
+    interface as StatusStripItem."""
 
     def __init__(self, label: str = "AI CORE TEMP", color: str = C.ACC2, parent=None):
         super().__init__(parent)
@@ -1549,9 +1549,9 @@ class MetricBar(QWidget):
 
 class CircularGauge(QWidget):
     """
-    Runder Fortschritts-Ring mit Prozentwert in der Mitte und Label darunter —
-    das native Pendant zu den Gauge-Ringen im Web-Dashboard (app.html),
-    fuer CPU/MEM/GPU im linken Panel.
+    Round progress ring with a percentage in the center and a label below —
+    the native counterpart to the gauge rings in the web dashboard (app.html),
+    for CPU/MEM/GPU in the left panel.
     """
 
     def __init__(self, label: str, color: str = C.PRI, parent=None):
@@ -1629,9 +1629,9 @@ class LogWidget(QTextEdit):
         self._sig.emit(text)
 
     def _enqueue(self, text: str):
-        """Zeile sofort komplett anfuegen — der fruehere Zeichen-fuer-
-        Zeichen-Typewriter-Effekt war Retro-Aesthetik und kostete einen
-        6ms-Timer; ruhiges, sofortiges Erscheinen wirkt moderner."""
+        """Append the whole line at once — the earlier character-by-
+        character typewriter effect was retro aesthetics and cost a
+        6ms timer; calm, immediate appearance feels more modern."""
         tl = text.lower()
         if   tl.startswith("you:"):     tag = "you"
         elif tl.startswith("rencora:"): tag = "ai"
@@ -1908,7 +1908,7 @@ class SetupOverlay(QWidget):
         key_link = QLabel(
             f'<a href="https://aistudio.google.com/app/apikey" '
             f'style="color:{C.ACC2}; text-decoration:none;">'
-            f'&#8594;  Schluessel kostenlos erstellen (Google AI Studio)</a>'
+            f'&#8594;  Create a key for free (Google AI Studio)</a>'
         )
         key_link.setAlignment(Qt.AlignmentFlag.AlignLeft)
         key_link.setFont(QFont(FONT_BODY, 8))
@@ -2006,8 +2006,8 @@ class SetupOverlay(QWidget):
 
 class RemoteKeyOverlay(QWidget):
     """Floating overlay — QR code for instant phone pairing + manual key fallback.
-    Unterstuetzt zwei Modi: LAN (lokales Netz) und INTERNET (Cloudflare-Tunnel,
-    funktioniert auch wenn das Handy NICHT im selben WLAN ist)."""
+    Supports two modes: LAN (local network) and INTERNET (Cloudflare tunnel,
+    works even when the phone is NOT on the same Wi-Fi)."""
 
     closed = pyqtSignal()
 
@@ -2186,9 +2186,9 @@ class RemoteKeyOverlay(QWidget):
         self._net_btn.setStyleSheet(active if self._mode == "net" else inactive)
         label = " INTERNET"
         if self._tunnel_status == "starting":
-            label = " STARTET…"
+            label = " STARTING…"
         elif self._tunnel_status in ("disabled", "failed") and not self._tunnel_url:
-            label = " N/V"
+            label = " N/A"
         self._net_btn.setText(label)
 
     def _set_mode(self, mode: str) -> None:
@@ -2200,17 +2200,17 @@ class RemoteKeyOverlay(QWidget):
         if mode == "lan":
             self._update_qr(self._auto_login_url)
             self._url_lbl.setText(self._manual_url)
-            self._mode_hint.setText("Nur im selben WLAN wie dieser PC nutzbar.")
+            self._mode_hint.setText("Usable only on the same Wi-Fi as this PC.")
         else:
             if self._tunnel_url:
                 self._update_qr(self._tunnel_auto or self._tunnel_url)
                 self._url_lbl.setText(self._tunnel_url.replace("https://", ""))
-                self._mode_hint.setText("Funktioniert ueberall — auch per Mobilfunknetz, ohne WLAN.")
+                self._mode_hint.setText("Works everywhere — even over mobile data, without Wi-Fi.")
             else:
                 self._qr_label.setPixmap(QPixmap())
                 self._qr_label.setText(
-                    "Tunnel wird\ngestartet…" if self._tunnel_status == "starting"
-                    else "Nicht verfuegbar\n(cloudflared fehlt)"
+                    "Tunnel is\nstarting…" if self._tunnel_status == "starting"
+                    else "Not available\n(cloudflared missing)"
                 )
                 self._qr_label.setFont(QFont(FONT_BODY, 9))
                 self._qr_label.setStyleSheet(
@@ -2218,9 +2218,9 @@ class RemoteKeyOverlay(QWidget):
                 )
                 self._url_lbl.setText("—")
                 self._mode_hint.setText(
-                    "Kurz warten, der Internet-Link braucht ein paar Sekunden…"
+                    "Please wait, the internet link takes a few seconds…"
                     if self._tunnel_status == "starting" else
-                    "cloudflared nicht gefunden — siehe CHANGELOG fuer manuelle Installation."
+                    "cloudflared not found — see CHANGELOG for manual installation."
                 )
 
 
@@ -2339,15 +2339,15 @@ class RemoteKeyOverlay(QWidget):
 
 class NavButton(QWidget):
     """
-    Klickbarer Sidebar-Navigationspunkt (Icon + Label), siehe Referenz-
-    Dashboard: DASHBOARD/MONITOR/SYSTEMS/NETWORK/PROCESSES/UPLOAD/
-    TERMINAL/SETTINGS. Aktiver Eintrag wird grün hervorgehoben, alle
-    anderen bleiben gedimmt — `set_active()` steuert das.
+    Clickable sidebar navigation item (icon + label), see the reference
+    dashboard: DASHBOARD/MONITOR/SYSTEMS/NETWORK/PROCESSES/UPLOAD/
+    TERMINAL/SETTINGS. The active item is highlighted in green, all
+    others stay dimmed — `set_active()` controls that.
 
-    Hinweis: Aktuell rein visuell mit Hervorhebung beim Klick; löst noch
-    keine echte Ansichtsumschaltung aus (das Dashboard bleibt das, was
-    HudCanvas/SYS-MONITOR/ACTIVITY-LOG zeigen, unabhängig vom gewählten
-    Eintrag). Eine echte Mehrfach-Ansicht wäre eine separate Erweiterung.
+    Note: currently purely visual with highlighting on click; does not yet
+    trigger a real view switch (the dashboard stays what
+    HudCanvas/SYS-MONITOR/ACTIVITY-LOG show, independent of the selected
+    item). A real multi-view would be a separate extension.
     """
 
     clicked = pyqtSignal(str)
@@ -2406,7 +2406,7 @@ class NavButton(QWidget):
 
 
 class HexagonBadge(QWidget):
-    """Kleines, grün umrandetes Hexagon-Icon mit zentriertem Buchstaben — siehe Referenz-Dashboard, oben links."""
+    """Small, green-outlined hexagon icon with a centered letter — see the reference dashboard, top left."""
 
     def __init__(self, letter: str, parent=None):
         super().__init__(parent)
@@ -2436,7 +2436,7 @@ class HexagonBadge(QWidget):
 
 
 class StatusDot(QWidget):
-    """Kleiner, gefüllter Status-Punkt (z. B. neben 'AI CORE ACTIVE')."""
+    """Small, filled status dot (e.g. next to 'AI CORE ACTIVE')."""
 
     def __init__(self, color: str, parent=None):
         super().__init__(parent)
@@ -2453,10 +2453,10 @@ class StatusDot(QWidget):
 
 class HeaderIconButton(QLabel):
     """
-    Kleines, klickbares Icon mit optionalem Benachrichtigungs-Badge
-    (z. B. die rote '2' auf dem Glocken-Symbol im Referenz-Dashboard).
-    Rein optisch — verbindet sich noch mit keiner Aktion, kann aber per
-    .clicked-Signal-Ersatz (mousePressEvent) später leicht erweitert werden.
+    Small, clickable icon with an optional notification badge
+    (e.g. the red '2' on the bell symbol in the reference dashboard).
+    Purely visual — not yet connected to any action, but can be extended
+    easily via a .clicked-signal substitute (mousePressEvent) later.
     """
 
     def __init__(self, glyph: str, badge_count: int = 0, parent=None):
@@ -2493,8 +2493,8 @@ class HeaderIconButton(QLabel):
 
 
 class HeaderBgWidget(QWidget):
-    """Header-Band mit feinen Schaltkreis-Spuren samt Knotenpunkten und
-    Verzweigungen beidseitig des Titels — wie im Referenzbild."""
+    """Header band with fine circuit traces including nodes and
+    branches on both sides of the title — as in the reference image."""
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -2531,7 +2531,7 @@ class HeaderBgWidget(QWidget):
 
 
 class ToggleSwitch(QWidget):
-    """Kleiner iOS-artiger Schalter (Track + Knopf) fuer die Theme-Leiste."""
+    """Small iOS-style switch (track + knob) for the theme bar."""
 
     toggled = pyqtSignal(bool)
 
@@ -2568,9 +2568,9 @@ class ToggleSwitch(QWidget):
 
 class ColorWheel(QWidget):
     """
-    Selbst gezeichnetes Hue-Rad (Konus-Gradient-Ring) mit innerem
-    Saettigungs/Helligkeits-Quadrat und Cursor-Kreisen — siehe
-    Referenz-Popup "CUSTOM COLOR". Maus setzt Hue (Ring) bzw. S/V (Quadrat).
+    Self-drawn hue wheel (conical gradient ring) with an inner
+    saturation/brightness square and cursor circles — see the
+    reference popup "CUSTOM COLOR". The mouse sets hue (ring) or S/V (square).
     """
 
     colorChanged = pyqtSignal(QColor)
@@ -2588,7 +2588,7 @@ class ColorWheel(QWidget):
         return QColor.fromHsvF(self._h, self._s, self._v)
 
     def set_value(self, v: float) -> None:
-        """Helligkeit (V) von aussen setzen (BRIGHTNESS-Slider)."""
+        """Set brightness (V) from outside (BRIGHTNESS slider)."""
         self._v = max(0.0, min(1.0, v))
         self.update()
         self.colorChanged.emit(self.color())
@@ -2670,10 +2670,10 @@ class ColorWheel(QWidget):
 
 class CustomColorPopup(QWidget):
     """
-    'CUSTOM COLOR'-Popup wie im Referenz-Dashboard: Farbrad + Vorschau +
-    Hex-Wert + BRIGHTNESS-Slider + Swatch-Reihe mit '+'-Button. Uebernimmt
-    NICHT selbst — die Auswahl wird per colorChosen-Signal an die Theme-
-    Leiste gemeldet (Vorschau) und erst dort mit APPLY THEME persistiert.
+    'CUSTOM COLOR' popup as in the reference dashboard: color wheel +
+    preview + hex value + BRIGHTNESS slider + swatch row with a '+' button.
+    Does NOT apply itself — the selection is reported to the theme bar via
+    the colorChosen signal (preview) and only persisted there with APPLY THEME.
     """
 
     colorChosen = pyqtSignal(str)
@@ -2783,7 +2783,7 @@ class CustomColorPopup(QWidget):
         plus = QPushButton("+")
         plus.setCursor(Qt.CursorShape.PointingHandCursor)
         plus.setFixedSize(18, 18)
-        plus.setToolTip("Aktuelle Farbe als Preset speichern")
+        plus.setToolTip("Save the current color as a preset")
         plus.setStyleSheet(
             f"QPushButton {{ background: {C.PANEL}; color: {C.TEXT_DIM}; "
             f"border: 1px solid {C.BORDER_B}; border-radius: 9px; font-weight: bold; }}"
@@ -3149,8 +3149,8 @@ class MainWindow(QMainWindow):
 
         win_col = QHBoxLayout(); win_col.setSpacing(4)
         for glyph, tip, cb in (
-            ("—", "Minimieren", self.showMinimized),
-            ("", "Beenden", self.close),
+            ("—", "Minimize", self.showMinimized),
+            ("", "Quit", self.close),
         ):
             b = QPushButton(glyph)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -3173,10 +3173,10 @@ class MainWindow(QMainWindow):
 
     def _build_nav_panel(self) -> QWidget:
         """
-        Schmale Navigationsleiste links (Dashboard/Monitor/Systems/
-        Network/Processes/Upload/Terminal/Settings) — siehe Referenz-
-        Dashboard. Steht als eigene Spalte VOR dem bestehenden
-        SYS-MONITOR-Panel, nicht darin.
+        Narrow navigation bar on the left (Dashboard/Monitor/Systems/
+        Network/Processes/Upload/Terminal/Settings) — see the reference
+        dashboard. Stands as its own column BEFORE the existing
+        SYS-MONITOR panel, not inside it.
         """
         w = QWidget()
         w.setFixedWidth(132)
@@ -3208,16 +3208,16 @@ class MainWindow(QMainWindow):
         return w
 
     def _browse_file(self) -> None:
-        """Öffnet denselben Datei-Dialog wie die FILE UPLOAD-Drop-Zone, ausgelöst über die UPLOAD-Sidebar-Navigation."""
+        """Opens the same file dialog as the FILE UPLOAD drop zone, triggered via the UPLOAD sidebar navigation."""
         self._drop_zone._browse()
 
     def _on_nav_clicked(self, key: str) -> None:
         """
-        Hebt den geklickten Navigationspunkt hervor und schaltet die
-        zentrale Ansicht entsprechend um (siehe self._view_stack,
-        self._view_indices). "upload" ist ein Sonderfall: öffnet direkt
-        den bestehenden Datei-Dialog statt die Ansicht zu wechseln, da
-        es bereits eine eigene Drop-Zone im rechten Panel gibt.
+        Highlights the clicked navigation item and switches the central
+        view accordingly (see self._view_stack, self._view_indices).
+        "upload" is a special case: it opens the existing file dialog
+        directly instead of switching the view, since there is already a
+        dedicated drop zone in the right panel.
         """
         if key == "upload":
             self._browse_file()
@@ -3238,11 +3238,10 @@ class MainWindow(QMainWindow):
 
     def _build_news_view(self) -> QWidget:
         """
-        WELT-NETZ Nachrichten-Terminal: dieselbe Engine wie Web-Dashboard und
-        Mobile-App (core/news_engine.py) — mehrere Quellen pro Land quer
-        durchs politische Spektrum, feste Bias-Einstufung, deutsche
-        Uebersetzung. Klick auf eine Schlagzeile oeffnet den Artikel im
-        Browser.
+        WORLD NET news terminal: the same engine as the web dashboard and
+        mobile app (core/news_engine.py) — several sources per country
+        across the political spectrum, a fixed bias rating, English
+        translation. Clicking a headline opens the article in the browser.
         """
         self._news_country = "de"
         self._news_sig.connect(self._on_news_loaded)
@@ -3252,12 +3251,12 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
 
-        lay.addWidget(SectionHeader("WELT-NETZ  //  NACHRICHTEN", badge="LIVE"))
+        lay.addWidget(SectionHeader("WORLD NET  //  NEWS", badge="LIVE"))
 
         country_row = QHBoxLayout(); country_row.setSpacing(6)
         self._news_country_btns: dict[str, QPushButton] = {}
-        for code, name in (("de", "DEUTSCHLAND"), ("us", "USA"),
-                           ("ru", "RUSSLAND"), ("cn", "CHINA")):
+        for code, name in (("de", "GERMANY"), ("us", "USA"),
+                           ("ru", "RUSSIA"), ("cn", "CHINA")):
             b = QPushButton(name)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _=False, c=code: self._load_news(c))
@@ -3305,7 +3304,7 @@ class MainWindow(QMainWindow):
     def _load_news(self, country: str) -> None:
         self._news_country = country
         self._style_news_country_btns()
-        self._news_status.setText("Lade Meldungen ...")
+        self._news_status.setText("Loading news ...")
 
         def _worker():
             try:
@@ -3327,9 +3326,9 @@ class MainWindow(QMainWindow):
                 child.widget().deleteLater()
 
         if not items:
-            self._news_status.setText("Keine Meldungen gefunden (offline?).")
+            self._news_status.setText("No news found (offline?).")
             return
-        self._news_status.setText(f"{len(items)} Meldungen — Quellen quer durchs politische Spektrum, Klick oeffnet Artikel.")
+        self._news_status.setText(f"{len(items)} items — sources across the political spectrum, click opens the article.")
 
         for n in items:
             frame = ChamferFrame(border_color=C.BORDER, bg=C.PANEL2, chamfer=6)
@@ -3368,10 +3367,10 @@ class MainWindow(QMainWindow):
 
     def _build_terminal_view(self) -> QWidget:
         """
-        Echtes Terminal: führt eingegebene Befehle tatsächlich über
-        subprocess aus und zeigt die reale Ausgabe an. Läuft mit den
-        Rechten des RENCORA-Prozesses selbst — siehe Sicherheitshinweis
-        in _run_terminal_command().
+        Real terminal: actually runs entered commands via subprocess
+        and shows the real output. Runs with the privileges of the
+        RENCORA process itself — see the security note in
+        _run_terminal_command().
         """
         w = QWidget()
         lay = QVBoxLayout(w)
@@ -3393,7 +3392,7 @@ class MainWindow(QMainWindow):
         )
         self._terminal_output.setPlainText(
             f"RENCORA TERMINAL — {_OS}\n"
-            f"Befehle laufen mit den Rechten dieses Prozesses. Mit Vorsicht verwenden.\n"
+            f"Commands run with the privileges of this process. Use with caution.\n"
         )
         flay.addWidget(self._terminal_output, stretch=1)
 
@@ -3408,7 +3407,7 @@ class MainWindow(QMainWindow):
         self._terminal_input.setStyleSheet(
             f"background: {C.PANEL2}; color: {C.TEXT}; border: 1px solid {C.BORDER}; padding: 4px;"
         )
-        self._terminal_input.setPlaceholderText("Befehl eingeben und Enter drücken…")
+        self._terminal_input.setPlaceholderText("Enter a command and press Enter…")
         self._terminal_input.returnPressed.connect(self._run_terminal_command)
         input_row.addWidget(self._terminal_input, stretch=1)
         flay.addLayout(input_row)
@@ -3429,35 +3428,35 @@ class MainWindow(QMainWindow):
             output = result.stdout or ""
             if result.stderr:
                 output += result.stderr
-            self._terminal_output.appendPlainText(output.rstrip() or "(keine Ausgabe)")
+            self._terminal_output.appendPlainText(output.rstrip() or "(no output)")
         except subprocess.TimeoutExpired:
-            self._terminal_output.appendPlainText("FEHLER: Befehl nach 15s abgebrochen (Timeout).")
+            self._terminal_output.appendPlainText("ERROR: command aborted after 15s (timeout).")
         except Exception as e:
-            self._terminal_output.appendPlainText(f"FEHLER: {e}")
+            self._terminal_output.appendPlainText(f"ERROR: {e}")
 
     def _build_monitor_view(self) -> QWidget:
-        """Detailansicht für laufende Prozesse, sortiert nach CPU-Auslastung — echte psutil-Daten."""
+        """Detailed view of running processes, sorted by CPU usage — real psutil data."""
         view, tree = self._build_process_tree_widget()
         self._monitor_tree = tree
         return view
 
     def _build_processes_view(self) -> QWidget:
         """
-        Eigene Baumansicht für PROCESSES (siehe _build_monitor_view).
-        WICHTIG: Nutzt eine eigene Tree-Referenz (self._processes_tree),
-        NICHT dieselbe wie self._monitor_tree — sonst überschreibt der
-        zweite Aufruf von _build_process_tree_widget() die Referenz auf
-        den ersten (bereits im Stack sichtbaren) Baum, und 'MONITOR'
-        bliebe dauerhaft leer, da _refresh_monitor_view() dann den
-        falschen, unsichtbaren Baum befüllt (echter Bug, beim Testen
-        gefunden: die Tabelle zeigte nur Spaltenköpfe, nie Zeilen).
+        Separate tree view for PROCESSES (see _build_monitor_view).
+        IMPORTANT: uses its own tree reference (self._processes_tree),
+        NOT the same as self._monitor_tree — otherwise the second call
+        of _build_process_tree_widget() would overwrite the reference to
+        the first (already visible in the stack) tree, and 'MONITOR'
+        would stay permanently empty, because _refresh_monitor_view()
+        would then fill the wrong, invisible tree (a real bug, found in
+        testing: the table showed only column headers, never rows).
         """
         view, tree = self._build_process_tree_widget()
         self._processes_tree = tree
         return view
 
     def _build_process_tree_widget(self) -> tuple[QWidget, "QTreeWidget"]:
-        """Gemeinsamer Aufbau für Monitor- und Processes-Ansicht; gibt (Widget, TreeWidget) zurück."""
+        """Shared construction for the Monitor and Processes views; returns (Widget, TreeWidget)."""
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -3481,7 +3480,7 @@ class MainWindow(QMainWindow):
         return w, tree
 
     def _refresh_monitor_view(self, key: str = "monitor") -> None:
-        """Füllt die aktuell sichtbare Monitor- oder Processes-Baumansicht mit echten, aktuellen psutil-Prozessdaten."""
+        """Fills the currently visible Monitor or Processes tree view with real, current psutil process data."""
         tree = getattr(self, "_monitor_tree" if key == "monitor" else "_processes_tree", None)
         if tree is None:
             return
@@ -3505,7 +3504,7 @@ class MainWindow(QMainWindow):
             tree.addTopLevelItem(item)
 
     def _build_systems_view(self) -> QWidget:
-        """Übersicht über Datenträger (Speicherplatz pro Laufwerk) — echte psutil-Daten."""
+        """Overview of storage devices (disk space per drive) — real psutil data."""
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -3541,7 +3540,7 @@ class MainWindow(QMainWindow):
         return w
 
     def _build_network_view(self) -> QWidget:
-        """Übersicht über Netzwerkschnittstellen mit IO-Zählern — echte psutil-Daten."""
+        """Overview of network interfaces with IO counters — real psutil data."""
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -3575,7 +3574,7 @@ class MainWindow(QMainWindow):
         return w
 
     def _build_settings_view(self) -> QWidget:
-        """Einstellungen: System-Info + Farbschema-Engine mit speicherbaren Profilen."""
+        """Settings: system info + color-scheme engine with saveable profiles."""
         w = QWidget()
         outer = QVBoxLayout(w)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -3609,7 +3608,7 @@ class MainWindow(QMainWindow):
             row.addWidget(v)
             blay.addLayout(row)
 
-        upd_btn = QPushButton("NACH UPDATES SUCHEN")
+        upd_btn = QPushButton("CHECK FOR UPDATES")
         upd_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         upd_btn.setStyleSheet(
             f"QPushButton {{ background: {C.PANEL}; color: {C.TEXT_MED}; "
@@ -3622,15 +3621,15 @@ class MainWindow(QMainWindow):
         outer.addWidget(box)
 
 
-        outer.addWidget(SectionHeader("KI-Modell (Text / Agent)"))
+        outer.addWidget(SectionHeader("AI Model (Text / Agent)"))
         model_box = ChamferFrame(border_color=C.BORDER, bg=C.PANEL2, chamfer=6)
         mlay = model_box.layout_box()
         mlay.setContentsMargins(12, 10, 12, 10)
         mlay.setSpacing(6)
 
         self._model_combo = QComboBox()
-        self._model_combo.addItem("Lokales Ollama (Standard)", "ollama")
-        self._model_combo.addItem("RencoraLM v3 - eigenes Modell (GPU-Server)", "rencoralm-v3")
+        self._model_combo.addItem("Local Ollama (default)", "ollama")
+        self._model_combo.addItem("RencoraLM v3 - own model (GPU server)", "rencoralm-v3")
         self._model_combo.setCursor(Qt.CursorShape.PointingHandCursor)
         self._model_combo.setStyleSheet(
             f"QComboBox {{ background: {C.PANEL}; color: {C.TEXT}; "
@@ -3642,15 +3641,15 @@ class MainWindow(QMainWindow):
             f"selection-background-color: {C.PRI}; border: 1px solid {C.BORDER}; "
             f"outline: none; }}"
         )
-        self._model_combo.setCurrentIndex(self._aktuelles_modell_index())
-        self._model_combo.activated.connect(self._on_modell_gewaehlt)
+        self._model_combo.setCurrentIndex(self._current_model_index())
+        self._model_combo.activated.connect(self._on_model_selected)
         mlay.addWidget(self._model_combo)
 
         mhint = QLabel(
-            "Modell fuer Text- und Agentenantworten. Die Stimme/Hauptantwort\n"
-            "laeuft weiter ueber Gemini (davon unabhaengig). RencoraLM v3 ist das\n"
-            "eigene, lokale Modell - der Server startet beim Umschalten selbst; es\n"
-            "ist ein Textfortsetzer und folgt keinen Werkzeug-Befehlen.")
+            "Model for text and agent responses. The voice/main response\n"
+            "still runs via Gemini (independent of this). RencoraLM v3 is the\n"
+            "own, local model - the server starts itself when switching; it\n"
+            "is a text continuer and does not follow tool commands.")
         mhint.setFont(QFont(FONT_BODY, 8))
         mhint.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         mhint.setWordWrap(True)
@@ -3658,14 +3657,14 @@ class MainWindow(QMainWindow):
         outer.addWidget(model_box)
 
 
-        outer.addWidget(SectionHeader("Farbschema"))
+        outer.addWidget(SectionHeader("Color Scheme"))
         theme_box = ChamferFrame(border_color=C.BORDER, bg=C.PANEL2, chamfer=6)
         tlay = theme_box.layout_box()
         tlay.setContentsMargins(12, 10, 12, 10)
         hint = QLabel(
-            "Theme-Presets, Akzentfarben, eigener Farbwaehler (CUSTOM COLOR),\n"
-            "Glow/Animations-Schalter und Transparenz findest du in der\n"
-            "APPEARANCE & THEME-Leiste am unteren Fensterrand.")
+            "Theme presets, accent colors, a custom color picker (CUSTOM COLOR),\n"
+            "glow/animation switches and transparency are in the\n"
+            "APPEARANCE & THEME bar at the bottom edge of the window.")
         hint.setFont(QFont(FONT_BODY, 8))
         hint.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         hint.setWordWrap(True)
@@ -3674,8 +3673,8 @@ class MainWindow(QMainWindow):
         outer.addStretch()
         return w
 
-    def _aktuelles_modell_index(self) -> int:
-        """Liest die aktuelle Provider-Wahl aus api_keys.json (0=Ollama, 1=v3)."""
+    def _current_model_index(self) -> int:
+        """Reads the current provider choice from api_keys.json (0=Ollama, 1=v3)."""
         try:
             d = json.loads(API_FILE.read_text(encoding="utf-8"))
         except Exception:
@@ -3686,10 +3685,10 @@ class MainWindow(QMainWindow):
             return 1
         return 0
 
-    def _on_modell_gewaehlt(self, index: int) -> None:
-        """Schreibt die Modellwahl nach api_keys.json (laden->aendern->speichern,
-        damit gemini_api_key & Co. erhalten bleiben). Greift ab der naechsten
-        Text-/Agentenanfrage — die App liest die Config bei jedem Aufruf frisch."""
+    def _on_model_selected(self, index: int) -> None:
+        """Writes the model choice to api_keys.json (load->change->save,
+        so gemini_api_key & co. are preserved). Takes effect from the next
+        text/agent request — the app reads the config fresh on every call."""
         preset = self._model_combo.itemData(index)
         try:
             d = json.loads(API_FILE.read_text(encoding="utf-8")) if API_FILE.exists() else {}
@@ -3706,16 +3705,16 @@ class MainWindow(QMainWindow):
             CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             API_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception as e:
-            self._log.append_log(f"SYS: Modellwechsel fehlgeschlagen: {e}")
+            self._log.append_log(f"SYS: Model switch failed: {e}")
             return
         if preset == "rencoralm-v3":
-            self._log.append_log("SYS: Modell -> RencoraLM v3. Pruefe GPU-Server ...")
-            self._pruefe_v3_server()
+            self._log.append_log("SYS: Model -> RencoraLM v3. Checking the GPU server ...")
+            self._check_v3_server()
         else:
-            self._log.append_log("SYS: Modell -> lokales Ollama (Standard). Greift ab naechster Nachricht.")
+            self._log.append_log("SYS: Model -> local Ollama (default). Takes effect from the next message.")
 
-    def _pruefe_v3_server(self) -> None:
-        """Health-Check auf den v3-Server; startet ihn bei Bedarf selbst."""
+    def _check_v3_server(self) -> None:
+        """Health check on the v3 server; starts it itself if needed."""
         def _health() -> bool:
             import urllib.request
             try:
@@ -3726,25 +3725,25 @@ class MainWindow(QMainWindow):
 
         def _worker():
             if _health():
-                self._log_sig.emit("SYS: v3-Server erreichbar. Neue Nachrichten nutzen RencoraLM v3.")
+                self._log_sig.emit("SYS: v3 server reachable. New messages use RencoraLM v3.")
                 return
-            if not self._starte_v3_server():
+            if not self._start_v3_server():
                 self._log_sig.emit(
-                    "WRN: v3-Server nicht erreichbar und Python nicht gefunden — "
-                    "Start_RencoraLM_v3_Server.bat manuell ausfuehren.")
+                    "WRN: v3 server not reachable and Python not found — "
+                    "run Start_RencoraLM_v3_Server.bat manually.")
                 return
-            self._log_sig.emit("SYS: Starte v3-Server ...")
+            self._log_sig.emit("SYS: Starting the v3 server ...")
             for _ in range(30):
                 time.sleep(1.0)
                 if _health():
-                    self._log_sig.emit("SYS: v3-Server bereit. Neue Nachrichten nutzen RencoraLM v3.")
+                    self._log_sig.emit("SYS: v3 server ready. New messages use RencoraLM v3.")
                     return
-            self._log_sig.emit("WRN: v3-Server antwortete nicht rechtzeitig.")
+            self._log_sig.emit("WRN: v3 server did not respond in time.")
         threading.Thread(target=_worker, daemon=True).start()
 
-    def _starte_v3_server(self) -> bool:
-        """Startet tools/rencora_lm_server.py im Hintergrund. Nutzt den laufenden
-        Interpreter (Entwicklung) oder Python von PATH (installierte .exe)."""
+    def _start_v3_server(self) -> bool:
+        """Starts tools/rencora_lm_server.py in the background. Uses the running
+        interpreter (development) or Python from PATH (installed .exe)."""
         import shutil
         script = BASE_DIR / "tools" / "rencora_lm_server.py"
         if not script.exists():
@@ -3760,8 +3759,8 @@ class MainWindow(QMainWindow):
             return False
 
     def _on_check_update(self) -> None:
-        """Update-Pruefung im Hintergrund-Thread — Netz darf die UI nicht blockieren."""
-        self._log.append_log("SYS: Suche nach Updates ...")
+        """Update check in a background thread — the network must not block the UI."""
+        self._log.append_log("SYS: Checking for updates ...")
 
         def _worker():
             try:
@@ -3771,18 +3770,18 @@ class MainWindow(QMainWindow):
                 result = {"status": "error", "detail": str(e)}
             status = result.get("status")
             if status == "no_source":
-                msg = ("SYS: Keine Update-Quelle konfiguriert "
+                msg = ("SYS: No update source configured "
                        "(config/api_keys.json -> 'update_url').")
             elif status == "up_to_date":
-                msg = f"SYS: Rencora ist aktuell (v{result['version']})."
+                msg = f"SYS: Rencora is up to date (v{result['version']})."
             elif status == "update":
-                msg = (f"SYS: Update verfuegbar: v{result['version']} — "
-                       f"Download wird im Browser geoeffnet.")
+                msg = (f"SYS: Update available: v{result['version']} — "
+                       f"the download is opening in the browser.")
                 if result.get("download_url"):
                     import webbrowser
                     webbrowser.open(result["download_url"])
             else:
-                msg = f"SYS: Update-Pruefung fehlgeschlagen: {result.get('detail', '?')}"
+                msg = f"SYS: Update check failed: {result.get('detail', '?')}"
             self._log_sig.emit(msg)
 
         threading.Thread(target=_worker, daemon=True).start()
@@ -3940,16 +3939,16 @@ class MainWindow(QMainWindow):
         return w
 
     def _toggle_hologram(self) -> None:
-        """HOLOGRAM MODE — oeffnet den 3D-Hologramm-Viewer des Dashboards
-        (/hologram) im Browser: Modelle laden und per Handbewegung drehen/heben.
-        Faellt auf die optionale Neural-Hologram-OS-Bruecke zurueck, falls das
-        Dashboard nicht laeuft."""
+        """HOLOGRAM MODE — opens the dashboard's 3D hologram viewer
+        (/hologram) in the browser: load models and rotate/lift them by hand.
+        Falls back to the optional Neural Hologram OS bridge if the
+        dashboard is not running."""
         opener = getattr(self, "on_open_page", None)
         if opener:
             try:
                 if opener("hologram"):
                     self._hologram_btn.set_active(True, C.PRI)
-                    self._log.append_log("SYS: 3D-Hologramm-Viewer im Browser geoeffnet.")
+                    self._log.append_log("SYS: 3D hologram viewer opened in the browser.")
                     return
             except Exception:
                 pass
@@ -3965,12 +3964,12 @@ class MainWindow(QMainWindow):
                 self._hologram_btn.set_active(False)
         except Exception:
             self._hologram_btn.set_active(False)
-            self._log.append_log("SYS: Hologramm nicht verfuegbar — Dashboard/Bruecke laeuft nicht.")
+            self._log.append_log("SYS: Hologram not available — the dashboard/bridge is not running.")
 
     def _restyle_chrome(self) -> None:
-        """Setzt die Stylesheet-Hintergruende der Rahmen-Widgets mit dem
-        aktuellen Panel-Alpha neu — so scheint bei niedriger Transparenz der
-        Desktop durch die Flaechen, waehrend Text/Rahmen deckend bleiben."""
+        """Re-applies the stylesheet backgrounds of the frame widgets with the
+        current panel alpha — so at low transparency the desktop shows through
+        the surfaces while text/borders stay opaque."""
         self._central.setStyleSheet(f"background: {rgba(C.BG)};")
         side = f"background: {rgba(C.DARK)}; border-right: 1px solid {C.BORDER};"
         self._nav_panel.setStyleSheet(side)
@@ -3981,7 +3980,7 @@ class MainWindow(QMainWindow):
         self._footer.setStyleSheet(band)
 
     def _set_transparency_preview(self, pct: int) -> None:
-        """Live-Vorschau der Panel-Transparenz (Text bleibt deckend)."""
+        """Live preview of the panel transparency (text stays opaque)."""
         set_panel_alpha(pct)
         self._restyle_chrome()
         for widget in self.findChildren(QWidget):
@@ -3989,10 +3988,10 @@ class MainWindow(QMainWindow):
 
     def _apply_transparency(self) -> None:
         """
-        Persistierte Basis-Transparenz anwenden: Panel-Alpha aus den
-        gespeicherten Einstellungen (>= 20% geklemmt); der Transparent-/
-        Away-Modus multipliziert zusaetzlich die Gesamt-Fensteropazitaet
-        mit 0.8 (bestehendes Verhalten, wirkt relativ zur Basis).
+        Apply the persisted base transparency: panel alpha from the
+        saved settings (clamped to >= 20%); the transparent/away mode
+        additionally multiplies the overall window opacity by 0.8
+        (existing behavior, relative to the base).
         """
         pct = 100
         if _theme_manager is not None:
@@ -4023,9 +4022,9 @@ class MainWindow(QMainWindow):
         super().mouseReleaseEvent(e)
 
     def _toggle_transparent(self) -> None:
-        """Transparent-Modus (frueher eigener Button, heute nur noch intern/
-        per Shortcut nutzbar) — multipliziert sich mit der Basis-Transparenz
-        aus der Theme-Leiste, siehe _apply_transparency()."""
+        """Transparent mode (formerly its own button, now only usable
+        internally/via shortcut) — multiplies with the base transparency
+        from the theme bar, see _apply_transparency()."""
         self._transparent_mode = not getattr(self, "_transparent_mode", False)
         self._apply_transparency()
         self._log.append_log(
@@ -4033,7 +4032,7 @@ class MainWindow(QMainWindow):
             else "SYS: Transparent mode disabled.")
 
     def _on_security_clear(self) -> None:
-        """Bestätigt den Sicherheitsstatus erneut (siehe Top-Bar 'SECURITY STATUS')."""
+        """Re-confirms the security status (see the top-bar 'SECURITY STATUS')."""
         self._log.append_log("SYS: Security status cleared.")
         if hasattr(self, "_security_value_lbl"):
             self._security_value_lbl.setText("CLEARED")
@@ -4071,10 +4070,10 @@ class MainWindow(QMainWindow):
 
     def _build_status_strip(self) -> QWidget:
         """
-        Untere Statusleiste mit Mini-Graphen — siehe Referenz-Dashboard:
-        NET STATUS / CONNECTION / DATA FLOW / MEMORY / CPU LOAD, jeweils
-        mit eigenem Sparkline-Verlauf. Wird in _update_metrics() mit den
-        bereits vorhandenen CPU/MEM/NET-Werten gefüttert.
+        Bottom status bar with mini graphs — see the reference dashboard:
+        NET STATUS / CONNECTION / DATA FLOW / MEMORY / CPU LOAD, each
+        with its own sparkline history. Fed in _update_metrics() with the
+        already-existing CPU/MEM/NET values.
         """
         w = QWidget()
         w.setFixedHeight(48)
@@ -4101,10 +4100,10 @@ class MainWindow(QMainWindow):
 
     def _build_theme_bar(self) -> QWidget:
         """
-        Referenz-Dashboard, unterste Leiste: THEME PRESETS (6 Buttons),
-        COLOR ACCENT (Farbpunkte + '+'), CUSTOMIZATION (Glow/Animations-
-        Toggles + Transparency-Slider), APPLY THEME. Alle Interaktionen
-        wirken sofort als LIVE-VORSCHAU; persistiert wird erst mit APPLY.
+        Reference dashboard, bottom bar: THEME PRESETS (6 buttons),
+        COLOR ACCENT (color dots + '+'), CUSTOMIZATION (glow/animation
+        toggles + transparency slider), APPLY THEME. All interactions
+        act immediately as a LIVE PREVIEW; persisted only with APPLY.
         """
         s = _theme_manager.get_settings() if _theme_manager else dict(
             glow_effects=True, animations=True, transparency_pct=100)
@@ -4174,7 +4173,7 @@ class MainWindow(QMainWindow):
         plus = QPushButton("+")
         plus.setCursor(Qt.CursorShape.PointingHandCursor)
         plus.setFixedSize(18, 18)
-        plus.setToolTip("Eigene Farbe (CUSTOM COLOR)")
+        plus.setToolTip("Custom color (CUSTOM COLOR)")
         plus.setStyleSheet(
             f"QPushButton {{ background: {C.PANEL}; color: {C.TEXT_DIM}; "
             f"border: 1px solid {C.BORDER_B}; border-radius: 9px; font-weight: bold; }}"
@@ -4263,9 +4262,9 @@ class MainWindow(QMainWindow):
                 f"font-weight: bold; letter-spacing: 1px; border-radius: 3px; }}")
 
     def _bar_preview_colors(self, colors: dict) -> None:
-        """Live-Vorschau: Farbklasse ueberschreiben, Rahmen-Stylesheets neu
-        setzen und alle Widgets neu malen. Einzelne zur Konstruktionszeit
-        eingebettete Stylesheets (z.B. Eingabefelder) folgen nach Neustart."""
+        """Live preview: override the color class, re-apply the frame
+        stylesheets and repaint all widgets. Individual stylesheets embedded
+        at construction time (e.g. input fields) follow after a restart."""
         for key, value in colors.items():
             setattr(C, key, value)
         self._restyle_chrome()
@@ -4286,7 +4285,7 @@ class MainWindow(QMainWindow):
         self._pending_theme["colors"] = colors
         self._bar_style_presets()
         self._bar_preview_colors(colors)
-        self._log.append_log(f"SYS: Theme-Vorschau '{label}' — APPLY THEME uebernimmt dauerhaft.")
+        self._log.append_log(f"SYS: Theme preview '{label}' — APPLY THEME makes it permanent.")
 
     def _bar_pick_accent(self, hexcol: str) -> None:
         if _theme_manager is None:
@@ -4319,7 +4318,7 @@ class MainWindow(QMainWindow):
         self._set_transparency_preview(val)
 
     def _bar_apply_theme(self) -> None:
-        """Persistiert Vorschau-Zustand: Profil/Farben + Glow/Anim/Transparenz."""
+        """Persists the preview state: profile/colors + glow/anim/transparency."""
         if _theme_manager is None:
             return
         pending = self._pending_theme
@@ -4337,8 +4336,8 @@ class MainWindow(QMainWindow):
         self._bar_preview_colors(pending["colors"])
         self._apply_transparency()
         self._log.append_log(
-            "SYS: Theme angewendet und gespeichert — Stylesheet-Elemente "
-            "uebernehmen die Farben vollstaendig nach einem Neustart.")
+            "SYS: Theme applied and saved — stylesheet elements "
+            "take over the colors fully after a restart.")
 
     def _build_footer(self) -> QWidget:
         w = QWidget()
@@ -4446,9 +4445,9 @@ class MainWindow(QMainWindow):
         self.hud.speaking = (state == "SPEAKING")
 
     def confirm_action(self, name: str, args: dict, level: int) -> bool:
-        """Vom Agent-Thread aufgerufen: fordert eine Bestaetigung im Hauptthread an
-        und wartet (mit Timeout) auf die Nutzerentscheidung. Fail-safe: bei Timeout
-        oder Fehler wird verweigert."""
+        """Called from the agent thread: requests a confirmation on the main thread
+        and waits (with a timeout) for the user's decision. Fail-safe: on timeout
+        or error it is denied."""
         ev = threading.Event()
         holder = {"ok": False}
         try:
@@ -4463,8 +4462,8 @@ class MainWindow(QMainWindow):
         try:
             from PyQt6.QtWidgets import QMessageBox
             box = QMessageBox(self)
-            box.setWindowTitle("RENCORA — Bestaetigung")
-            box.setText(f"RENCORA moechte ausfuehren:\n\n{name}   (Risikostufe {level})")
+            box.setWindowTitle("RENCORA — Confirmation")
+            box.setText(f"RENCORA wants to run:\n\n{name}   (risk level {level})")
             box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             box.setDefaultButton(QMessageBox.StandardButton.No)
             holder["ok"] = box.exec() == QMessageBox.StandardButton.Yes

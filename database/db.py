@@ -75,7 +75,7 @@ def init_db() -> None:
     _initialized = True
 
 
-# ── Convenience-Funktionen fuer die haeufigsten Schreibzugriffe ────────────
+# ── Convenience functions for the most common write accesses ────────────
 
 def upsert_memory(category: str, key: str, value: str) -> None:
     """Spiegelt einen save_memory()-Aufruf zusaetzlich in die memories-
@@ -108,7 +108,7 @@ def insert_knowledge(source_type: str, source_ref: str, summary: str, tags: list
 
 
 def all_knowledge() -> list[dict]:
-    """Alle Wissenseintraege (fuer Export/Vault), neueste zuerst."""
+    """All knowledge entries (for export/vault), newest first."""
     init_db()
     with get_connection() as conn:
         rows = conn.execute(
@@ -127,9 +127,9 @@ def all_knowledge() -> list[dict]:
 
 
 def search_knowledge(query: str, top_k: int = 5, min_score: float = 0.05) -> list[dict]:
-    """Semantische Suche ueber die knowledge-Tabelle per Kosinus-Aehnlichkeit.
-    Eintraege ohne gespeicherte Einbettung werden dabei einmalig nachgetragen
-    (Backfill). Gibt die besten Treffer mit Score zurueck."""
+    """Semantic search over the knowledge table via cosine similarity.
+    Entries without a stored embedding are backfilled once in the process.
+    Returns the best hits with a score."""
     from core import embedding
     init_db()
     qvec = embedding.embed(query)

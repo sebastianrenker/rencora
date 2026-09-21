@@ -27,7 +27,7 @@ def tools_payload() -> dict:
 
 
 def status_payload() -> dict:
-    """Kompakte Gesamtsicht fuer die zentrale Statusanzeige."""
+    """Compact overall view for the central status display."""
     return {
         "online": True,
         "open_tasks": tasks_payload()["count"],

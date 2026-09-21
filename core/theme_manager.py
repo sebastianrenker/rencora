@@ -87,10 +87,10 @@ def _mix(hex_a: str, hex_b: str, t: float) -> str:
 
 def _dark_palette(accent: str, secondary: str | None = None,
                   warn: str = "#ff6b00", oled: bool = False) -> dict:
-    """Dunkles Farbset aus einer Akzentfarbe ableiten — moderne, ruhige
-    Basis: getoentes Dunkelgrau statt Vollschwarz, neutraler Text; die
-    Akzentfarbe toent Flaechen nur leicht (OLED-Preset bleibt bewusst
-    echtes Schwarz fuer OLED-Displays)."""
+    """Derive a dark color set from an accent color — a modern, calm
+    base: tinted dark gray instead of full black, neutral text; the
+    accent color only slightly tints surfaces (the OLED preset deliberately
+    stays true black for OLED displays)."""
     if oled:
         return {
             "PRI":      accent,

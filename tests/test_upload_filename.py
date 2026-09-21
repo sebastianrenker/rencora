@@ -1,4 +1,4 @@
-"""Sichert die Pfad-Traversal-Abwehr fuer hochgeladene Dateinamen ab."""
+"""Verifies the path-traversal defense for uploaded file names."""
 
 import sys
 from pathlib import Path

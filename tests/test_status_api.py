@@ -1,4 +1,4 @@
-"""Tests fuer die Status-Datenschicht der Dashboard-Ansicht (Teil 14)."""
+"""Tests for the status data layer of the dashboard view (part 14)."""
 
 import sys
 from pathlib import Path

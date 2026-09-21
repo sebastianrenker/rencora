@@ -1,12 +1,12 @@
-"""core/embedding.py — abhaengigkeitsfreie Text-Einbettung fuer die semantische
-Wissenssuche (Teil 6).
+"""core/embedding.py — dependency-free text embedding for the semantic
+knowledge search (part 6).
 
-Bewusst KEIN neuronales Modell: schwere Abhaengigkeiten (torch/transformers) sind
-im Build ausgeschlossen. Stattdessen deterministisches Feature-Hashing ueber
-Uni- und Bigramme mit Vorzeichen, L2-normalisiert. Das liefert echtes,
-reproduzierbares Aehnlichkeits-Ranking (nahe an lexikalischer Semantik) und
-laesst sich spaeter 1:1 durch echte Embeddings ersetzen — die Schnittstelle
-(embed / to_blob / from_blob / cosine) bleibt gleich.
+Deliberately NO neural model: heavy dependencies (torch/transformers) are
+excluded from the build. Instead, deterministic feature hashing over
+signed uni- and bigrams, L2-normalized. This yields real,
+reproducible similarity ranking (close to lexical semantics) and can
+later be swapped 1:1 for real embeddings — the interface
+(embed / to_blob / from_blob / cosine) stays the same.
 """
 
 from __future__ import annotations

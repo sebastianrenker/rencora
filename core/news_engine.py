@@ -1,14 +1,14 @@
 """
-core/news_engine.py — gemeinsame Nachrichten-Engine.
+core/news_engine.py — shared news engine.
 
-Wird von ZWEI Oberflaechen genutzt:
-  - dashboard/server.py  (/api/globe-news fuer Web-Dashboard + Mobile-App)
-  - ui.py                (natives NEWS-Terminal in der exe)
+Used by TWO front-ends:
+  - dashboard/server.py  (/api/globe-news for the web dashboard + mobile app)
+  - ui.py                (native NEWS terminal in the exe)
 
-Holt pro Land mehrere RSS-Quellen quer durchs politische Spektrum
-(dashboard/news_sources.py), haengt die feste Bias-Einstufung an und
-uebersetzt nicht-deutsche Schlagzeilen in einem einzigen Gemini-Aufruf.
-Ergebnisse werden 10 Minuten pro Land gecacht.
+Fetches several RSS sources per country across the political spectrum
+(dashboard/news_sources.py), attaches the fixed bias rating, and
+translates non-English headlines in a single Gemini call.
+Results are cached for 10 minutes per country.
 """
 import json
 from core.secrets import get_gemini_key
@@ -41,9 +41,9 @@ def _gemini_key() -> str | None:
         return None
 
 
-def translate_headlines_de(headlines: list[str], api_key: str) -> list[str]:
-    """Alle Schlagzeilen in EINEM Gemini-Aufruf uebersetzen; bei jedem
-    Fehler kommen die Originaltexte zurueck (News duerfen nie blockieren)."""
+def translate_headlines_en(headlines: list[str], api_key: str) -> list[str]:
+    """Translate all headlines in ONE Gemini call; on any error the
+    original texts are returned (news must never block)."""
     if not headlines:
         return []
     try:
@@ -51,10 +51,10 @@ def translate_headlines_de(headlines: list[str], api_key: str) -> list[str]:
         client = genai.Client(api_key=api_key)
         numbered = "\n".join(f"{i + 1}) {t}" for i, t in enumerate(headlines))
         prompt = (
-            "Uebersetze die folgenden Nachrichten-Schlagzeilen ins Deutsche. "
-            "Gib NUR die uebersetzten Zeilen zurueck, exakt in der gleichen "
-            "nummerierten Reihenfolge, ein Eintrag pro Zeile, ohne weitere "
-            "Erklaerungen oder Kommentare:\n\n" + numbered
+            "Translate the following news headlines into English. "
+            "Return ONLY the translated lines, in exactly the same "
+            "numbered order, one entry per line, without any further "
+            "explanations or comments:\n\n" + numbered
         )
         resp = client.models.generate_content(model="gemini-2.5-flash",
                                               contents=prompt)
@@ -72,7 +72,7 @@ def translate_headlines_de(headlines: list[str], api_key: str) -> list[str]:
 def fetch_news(country: str = "de", translate: bool = True,
                per_source: int = 5) -> list[dict]:
     """
-    Synchoner Abruf aller Quellen eines Landes. Ergebnis-Items:
+    Synchronous fetch of all sources for a country. Result items:
       {title, link, source, bias, bias_color, lang[, original_title]}
     """
     with _cache_lock:
@@ -116,9 +116,9 @@ def fetch_news(country: str = "de", translate: bool = True,
     if translate:
         api_key = _gemini_key()
         if api_key:
-            idx = [i for i, it in enumerate(items) if it["lang"] != "de"]
+            idx = [i for i, it in enumerate(items) if it["lang"] != "en"]
             if idx:
-                translated = translate_headlines_de(
+                translated = translate_headlines_en(
                     [items[i]["title"] for i in idx], api_key)
                 for i, tr in zip(idx, translated):
                     items[i]["original_title"] = items[i]["title"]

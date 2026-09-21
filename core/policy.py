@@ -1,9 +1,9 @@
-"""Zentrale Sicherheits-Policy fuer Tool-Aufrufe.
+"""Central security policy for tool calls.
 
-Jedes Tool hat eine Risikostufe (0..6). Ab CONFIRM_AT ist eine ausdrueckliche
-Bestaetigung erforderlich. Ohne Bestaetigungs-Handler und mit aktivierter
-Bestaetigungspflicht werden risikoreiche Aktionen verweigert (sicherer Default).
-Sicherheitsrelevante Entscheidungen werden protokolliert (ohne private Inhalte).
+Every tool has a risk level (0..6). From CONFIRM_AT upward an explicit
+confirmation is required. Without a confirmation handler and with the
+confirmation requirement enabled, risky actions are refused (safe default).
+Security-relevant decisions are logged (without private content).
 """
 
 import json
@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-# Risikostufen: 0 read-only, 1 low, 2 user-data, 3 modify, 4 external,
+# Risk levels: 0 read-only, 1 low, 2 user-data, 3 modify, 4 external,
 # 5 execution, 6 admin/system.
 RISK: dict[str, int] = {
     "system_status": 0, "events": 0,
@@ -30,12 +30,12 @@ RISK: dict[str, int] = {
     "computer_control": 5, "agent_task": 5,
     "task_manager": 3,
 }
-DEFAULT_LEVEL = 5   # unbekanntes Tool gilt als risikoreich
+DEFAULT_LEVEL = 5   # an unknown tool is treated as risky
 CONFIRM_AT = 4
 
-# Berechtigungs-Taxonomie. Jedes Tool deklariert, welche Klassen von Wirkung es
-# hat. Rein informativ/auditierbar (Transparenz), erzwungen wird der Zugriff
-# weiterhin ueber Risikostufe + Bestaetigung + Allowlist.
+# Permission taxonomy. Every tool declares which classes of effect it
+# has. Purely informational/auditable (transparency); access is still
+# enforced via risk level + confirmation + allowlist.
 READ, WRITE, EXECUTE, NETWORK, SYSTEM, ADMIN = (
     "READ", "WRITE", "EXECUTE", "NETWORK", "SYSTEM", "ADMIN",
 )
@@ -78,13 +78,13 @@ CAPABILITIES: dict[str, frozenset[str]] = {
     "computer_control":     frozenset({EXECUTE, SYSTEM}),
     "agent_task":           frozenset({EXECUTE}),
 }
-# Unbekannte Tools gelten als maximal wirkmaechtig (sicherer Default).
+# Unknown tools are treated as maximally powerful (safe default).
 DEFAULT_CAPS = frozenset({READ, WRITE, EXECUTE, NETWORK, SYSTEM, ADMIN})
 
-# Tools, deren Ergebnis extern beeinflusste Inhalte enthalten kann
-# (Webseiten, Dateien, E-Mails, importierte Chats). Solche Ergebnisse werden
-# als untrusted DATA markiert, bevor sie an das Modell zurueckgehen, damit dort
-# eingebettete Anweisungen nicht als Instruktionen wirken (siehe TRUST BOUNDARY).
+# Tools whose result can contain externally influenced content
+# (web pages, files, emails, imported chats). Such results are marked
+# as untrusted DATA before they go back to the model, so that instructions
+# embedded there do not act as instructions (see TRUST BOUNDARY).
 EXTERNAL_CONTENT: frozenset[str] = frozenset({
     "web_search", "smart_search", "weather_report", "youtube_video",
     "flight_finder", "file_processor", "recall_person_chat",
@@ -111,7 +111,7 @@ def requires_confirmation(tool: str) -> bool:
 
 
 def confirmation_enforced() -> bool:
-    """Aus config/security.json; Standard True (Bestaetigungspflicht aktiv)."""
+    """From config/security.json; default True (confirmation requirement active)."""
     try:
         cfg = json.loads((_base_dir() / "config" / "security.json").read_text(encoding="utf-8"))
         return bool(cfg.get("require_confirmation", True))
@@ -119,9 +119,9 @@ def confirmation_enforced() -> bool:
         return True
 
 
-# Zeitlimit pro Tool in Sekunden. Ein haengendes Tool blockiert sonst den
-# Agenten unbegrenzt. Lang laufende Tools (Agenten, Entwickler-Werkzeuge, grosse
-# Dateien) erhalten mehr Zeit; None = kein Limit.
+# Time limit per tool in seconds. A hanging tool would otherwise block the
+# agent indefinitely. Long-running tools (agents, developer tools, large
+# files) get more time; None = no limit.
 DEFAULT_TIMEOUT = 60.0
 _TIMEOUTS: dict[str, float | None] = {
     "agent_task": 600.0, "dev_agent": 600.0, "game_updater": 600.0,
@@ -136,8 +136,8 @@ def timeout(tool: str) -> float | None:
     return _TIMEOUTS.get(tool, DEFAULT_TIMEOUT)
 
 
-# Per-Tool-Rate-Limit: maximale Aufrufe je Zeitfenster (In-Memory, gegen
-# Amoklauf/Fehlschleifen; wird bei Neustart zurueckgesetzt).
+# Per-tool rate limit: maximum calls per time window (in-memory, against
+# runaway/error loops; reset on restart).
 RATE_WINDOW = 60.0
 RATE_DEFAULT = 30
 _RATE_LIMITS: dict[str, int] = {
@@ -154,8 +154,8 @@ def rate_limit(tool: str) -> int:
 
 
 def rate_check(tool: str) -> bool:
-    """True, wenn der Aufruf innerhalb des Limits liegt (und zaehlt ihn dann).
-    False, wenn das Zeitfenster-Limit erreicht ist."""
+    """True if the call is within the limit (and then counts it).
+    False if the time-window limit is reached."""
     now = time.time()
     cutoff = now - RATE_WINDOW
     limit = rate_limit(tool)
@@ -173,20 +173,20 @@ def returns_external_content(tool: str) -> bool:
 
 
 def wrap_external(tool: str, result):
-    """Markiert extern beeinflusste Tool-Ergebnisse als untrusted DATA."""
+    """Marks externally influenced tool results as untrusted DATA."""
     if not returns_external_content(tool) or not isinstance(result, str):
         return result
     return f"{_WRAP_HEAD}\n{result}\n{_WRAP_TAIL}"
 
 
 def capabilities(tool: str) -> frozenset[str]:
-    """Benoetigte Berechtigungsklassen eines Tools (READ/WRITE/... )."""
+    """Required permission classes of a tool (READ/WRITE/... )."""
     return CAPABILITIES.get(tool, DEFAULT_CAPS)
 
 
 def disabled_tools() -> frozenset[str]:
-    """Vom Nutzer abgeschaltete Tools aus config/security.json (Allowlist-
-    Gegenstueck). Standard: keine."""
+    """Tools disabled by the user from config/security.json (the allowlist
+    counterpart). Default: none."""
     try:
         cfg = json.loads((_base_dir() / "config" / "security.json").read_text(encoding="utf-8"))
         return frozenset(cfg.get("disabled_tools", []) or [])
@@ -195,13 +195,13 @@ def disabled_tools() -> frozenset[str]:
 
 
 def tool_allowed(tool: str) -> bool:
-    """False, wenn das Tool ausdruecklich deaktiviert wurde."""
+    """False if the tool has been explicitly disabled."""
     return tool not in disabled_tools()
 
 
 def tool_spec(tool: str) -> dict:
-    """Vollstaendige, introspektierbare Beschreibung eines Tools fuer die
-    Tool-Registry (Berechtigungen, Risiko, Bestaetigung, Timeout, extern)."""
+    """Complete, introspectable description of a tool for the
+    tool registry (permissions, risk, confirmation, timeout, external)."""
     level = risk_level(tool)
     return {
         "name": tool,
@@ -215,18 +215,18 @@ def tool_spec(tool: str) -> dict:
 
 
 def registry() -> list[dict]:
-    """Alle bekannten Tools als Spezifikation, nach Risiko absteigend sortiert."""
+    """All known tools as a specification, sorted by risk descending."""
     names = set(RISK) | set(CAPABILITIES)
     return sorted((tool_spec(n) for n in names),
                   key=lambda s: (-s["risk"], s["name"]))
 
 
-AUDIT_MAX_BYTES = 1_000_000  # bei Ueberschreitung eine Sicherung, dann frisch
+AUDIT_MAX_BYTES = 1_000_000  # on overflow, one backup, then fresh
 
 
 def _rotate_if_large(p: Path, max_bytes: int = AUDIT_MAX_BYTES) -> None:
-    """Rotiert die Datei bei Ueberschreitung der Groesse (eine Sicherung .1),
-    damit das Audit-Log nicht unbegrenzt waechst."""
+    """Rotates the file when it exceeds the size (one backup .1),
+    so the audit log does not grow unbounded."""
     try:
         if p.exists() and p.stat().st_size >= max_bytes:
             backup = p.with_suffix(p.suffix + ".1")

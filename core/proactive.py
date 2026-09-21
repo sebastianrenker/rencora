@@ -1,13 +1,13 @@
-"""core/proactive.py — Produzenten fuer proaktive Ereignisse (Teil 8).
+"""core/proactive.py — producers for proactive events (part 8).
 
-Fuehrt einen BEKANNTEN Befehl aus (z.B. Test- oder Build-Kommando) und legt bei
-Fehlschlag ein Ereignis in der events-Tabelle ab. Der Assistent liest solche
-Ereignisse ueber das 'events'-Tool und informiert den Nutzer — er fuehrt hier
-selbst nichts Riskantes autonom aus (Standard: nur informieren).
+Runs a KNOWN command (e.g. a test or build command) and, on failure,
+records an event in the events table. The assistant reads such events
+via the 'events' tool and informs the user — it does not autonomously
+run anything risky here (default: inform only).
 
-Bewusst NICHT als Gemini-Tool exponiert: das Ausfuehren beliebiger Befehle soll
-nicht vom Modell steuerbar sein. Aufrufer ist der Scheduler oder die App mit
-einem fest hinterlegten Kommando.
+Deliberately NOT exposed as a Gemini tool: running arbitrary commands
+must not be controllable by the model. The caller is the scheduler or
+the app with a fixed, predefined command.
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ _MAX_OUTPUT = 1500
 
 def check_command(label: str, command: list[str] | str, cwd: str | None = None,
                   timeout: int = 600) -> dict:
-    """Fuehrt `command` aus. Bei Nicht-Null-Exitcode wird ein Ereignis
-    'command.failed' mit gekuerzter Ausgabe abgelegt. Gibt ein Ergebnis-Dict
-    zurueck: {ok, code, label, event_id}."""
+    """Runs `command`. On a non-zero exit code an event 'command.failed'
+    with truncated output is recorded. Returns a result dict:
+    {ok, code, label, event_id}."""
     shell = isinstance(command, str)
     try:
         r = subprocess.run(
@@ -33,7 +33,7 @@ def check_command(label: str, command: list[str] | str, cwd: str | None = None,
         code = r.returncode
         output = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()
     except subprocess.TimeoutExpired:
-        code, output = 124, f"'{label}' hat das Zeitlimit ({timeout}s) ueberschritten."
+        code, output = 124, f"'{label}' exceeded the time limit ({timeout}s)."
     except FileNotFoundError as e:
         code, output = 127, str(e)
 

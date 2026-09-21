@@ -1,22 +1,20 @@
 """
-core/tunnel.py — Optionale Internet-Anbindung fuer das RENCORA Remote Dashboard.
+core/tunnel.py — optional internet connectivity for the RENCORA Remote Dashboard.
 
-Macht das Dashboard von ueberall im Internet erreichbar (z.B. per
-Mobilfunknetz, wenn Handy und PC NICHT im selben WLAN sind), ganz ohne
-Portfreigabe im Router oder DynDNS. Nutzt Cloudflares kostenlosen
-"Quick Tunnel" (cloudflared) — ein signierter, oeffentlicher
-https://*.trycloudflare.com-Link, der intern auf den lokalen
-Dashboard-Server zeigt.
+Makes the dashboard reachable from anywhere on the internet (e.g. over
+mobile data when phone and PC are NOT on the same Wi-Fi), completely
+without port forwarding in the router or DynDNS. Uses Cloudflare's free
+"Quick Tunnel" (cloudflared) — a signed, public
+https://*.trycloudflare.com link that internally points to the local
+dashboard server.
 
-Faellt cloudflared nicht auf (nicht installiert, kein Internet zum
-Runterladen o.ae.), bleibt RENCORA ganz normal im lokalen WLAN-Modus
-nutzbar — dieses Modul ist rein additiv und darf niemals den Rest der
-App blockieren oder crashen lassen.
+If cloudflared is not available (not installed, no internet to download
+it, etc.), RENCORA stays fully usable in local Wi-Fi mode — this module
+is purely additive and must never block or crash the rest of the app.
 
-Bonus: Da Cloudflare am oeffentlichen Ende ein echtes, gueltiges
-TLS-Zertifikat ausstellt, verschwindet dabei auch die
-"Selbstsigniertes Zertifikat"-Warnung, die man bei IP:PORT-Zugriff im
-selben WLAN normalerweise einmal wegklicken muss.
+Bonus: since Cloudflare issues a real, valid TLS certificate at the
+public end, the "self-signed certificate" warning that you normally have
+to dismiss once on IP:PORT access in the same Wi-Fi also disappears.
 """
 
 import asyncio
@@ -41,10 +39,10 @@ BIN_DIR  = BASE_DIR / "bin"
 _URL_RE = re.compile(r"https://[a-zA-Z0-9\-]+\.trycloudflare\.com")
 
 
-# Gepinnte cloudflared-Version mit bekannten SHA-256-Pruefsummen. Kein
-# "latest": eine feste Version ist reproduzierbar und laesst sich gegen einen
-# bekannten Hash pruefen, sodass eine manipulierte oder untergeschobene
-# Binaerdatei niemals ausgefuehrt wird (Supply-Chain-Schutz).
+# Pinned cloudflared version with known SHA-256 checksums. No
+# "latest": a fixed version is reproducible and can be verified against a
+# known hash, so that a tampered or substituted binary is never
+# executed (supply-chain protection).
 PINNED_VERSION = "2026.7.3"
 _RELEASE_BASE = "https://github.com/cloudflare/cloudflared/releases/download"
 
@@ -72,8 +70,8 @@ def _sha256(path: Path) -> str:
 
 
 def _verify(path: Path) -> bool:
-    """Prueft die Datei gegen die gepinnte SHA-256-Summe der jeweiligen
-    Plattform. Fuer Plattformen ohne bekannten Hash wird nicht blockiert."""
+    """Checks the file against the pinned SHA-256 sum of the respective
+    platform. For platforms without a known hash, it is not blocked."""
     expected = _EXPECTED_SHA256.get(platform.system())
     if not expected:
         return True
@@ -84,15 +82,15 @@ def _verify(path: Path) -> bool:
 
 
 def find_cloudflared() -> Optional[Path]:
-    """Sucht cloudflared: bevorzugt die selbst verwaltete, gegen die gepinnte
-    Pruefsumme verifizierte Binaerdatei in BASE_DIR/bin/. Eine dortige Datei mit
-    falschem Hash wird verworfen (kann untergeschoben sein). Danach PATH."""
+    """Looks for cloudflared: prefers the self-managed binary in BASE_DIR/bin/
+    verified against the pinned checksum. A file there with a wrong hash is
+    discarded (it may have been substituted). Then PATH."""
     local = BIN_DIR / _binary_name()
     if local.exists():
         if _verify(local):
             return local
-        print("[Tunnel] Lokale cloudflared-Binaerdatei entspricht nicht der "
-              "erwarteten Pruefsumme und wird ignoriert.")
+        print("[Tunnel] The local cloudflared binary does not match the "
+              "expected checksum and is ignored.")
         try:
             local.unlink()
         except Exception:
@@ -104,29 +102,29 @@ def find_cloudflared() -> Optional[Path]:
 
 
 def download_cloudflared() -> Optional[Path]:
-    """Laedt die gepinnte cloudflared-Version herunter (Windows/Linux amd64) und
-    verifiziert sie gegen die bekannte SHA-256-Summe. Bei Abweichung wird die
-    Datei verworfen. Wird in einem Thread aufgerufen, niemals im Event-Loop."""
+    """Downloads the pinned cloudflared version (Windows/Linux amd64) and
+    verifies it against the known SHA-256 sum. On mismatch the file is
+    discarded. Called in a thread, never in the event loop."""
     system = platform.system()
     url = _DOWNLOAD_URLS.get(system)
     if not url:
-        print(f"[Tunnel] Kein Auto-Download fuer {system}. "
-              f"Bitte cloudflared manuell installieren: "
+        print(f"[Tunnel] No auto-download for {system}. "
+              f"Please install cloudflared manually: "
               f"https://github.com/cloudflare/cloudflared/releases")
         return None
     try:
         import requests
         BIN_DIR.mkdir(parents=True, exist_ok=True)
         dest = BIN_DIR / _binary_name()
-        print(f"[Tunnel] Lade cloudflared {PINNED_VERSION} herunter (einmalig, ~30 MB)...")
+        print(f"[Tunnel] Downloading cloudflared {PINNED_VERSION} (one-time, ~30 MB)...")
         with requests.get(url, stream=True, timeout=60) as r:
             r.raise_for_status()
             with open(dest, "wb") as f:
                 for chunk in r.iter_content(chunk_size=65536):
                     f.write(chunk)
         if not _verify(dest):
-            print("[Tunnel] Pruefsumme der heruntergeladenen cloudflared stimmt "
-                  "nicht — Datei wird verworfen (moegliche Manipulation).")
+            print("[Tunnel] The checksum of the downloaded cloudflared does not "
+                  "match — file discarded (possible tampering).")
             try:
                 dest.unlink()
             except Exception:
@@ -134,16 +132,16 @@ def download_cloudflared() -> Optional[Path]:
             return None
         if system != "Windows":
             dest.chmod(0o755)
-        print(f"[Tunnel] cloudflared bereit und verifiziert: {dest}")
+        print(f"[Tunnel] cloudflared ready and verified: {dest}")
         return dest
     except Exception as e:
-        print(f"[Tunnel] Download fehlgeschlagen: {e}")
+        print(f"[Tunnel] Download failed: {e}")
         return None
 
 
 class CloudflareTunnel:
-    """Verwaltet einen optionalen `cloudflared tunnel --url ...`-Hintergrund-
-    prozess und stellt die oeffentliche URL bereit, sobald sie feststeht.
+    """Manages an optional `cloudflared tunnel --url ...` background
+    process and provides the public URL as soon as it is known.
 
     status: "idle" | "starting" | "running" | "failed" | "disabled"
     """
@@ -195,13 +193,13 @@ class CloudflareTunnel:
                     if m and not self.url:
                         self.url = m.group(0)
                         self.status = "running"
-                        print(f"[Tunnel] Internet-Zugriff bereit: {self.url}")
+                        print(f"[Tunnel] Internet access ready: {self.url}")
                 await self._proc.wait()
             except FileNotFoundError:
                 self.status = "disabled"
                 return
             except Exception as e:
-                print(f"[Tunnel] Fehler: {e}")
+                print(f"[Tunnel] Error: {e}")
 
 
             crashed_instantly = (asyncio.get_event_loop().time() - start_time) < 3.0
@@ -214,10 +212,10 @@ class CloudflareTunnel:
                 self.status = "disabled"
                 self.url = None
                 print(
-                    "[Tunnel] cloudflared stuerzt wiederholt sofort ab — "
-                    "Internet-Tunnel wird deaktiviert. RENCORA laeuft normal "
-                    "im lokalen WLAN weiter. Moegliche Ursachen: Antivirus/"
-                    "Firewall blockiert cloudflared.exe, oder kein Internet."
+                    "[Tunnel] cloudflared keeps crashing immediately — "
+                    "the internet tunnel is disabled. RENCORA continues to run "
+                    "normally on the local Wi-Fi. Possible causes: antivirus/"
+                    "firewall blocking cloudflared.exe, or no internet."
                 )
                 return
 

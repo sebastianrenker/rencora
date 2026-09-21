@@ -1,19 +1,19 @@
 """
-core/theme_manager.py — Farbschema-Engine mit speicherbaren Profilen.
+core/theme_manager.py — color-scheme engine with saveable profiles.
 
-Profile liegen in config/themes.json:
+Profiles live in config/themes.json:
     {
-      "active": "Rencora Gruen",
+      "active": "Rencora Green",
       "profiles": {
-        "Rencora Gruen": { "PRI": "#00ff41", "BG": "#000a00", ... },
-        "Mein Blau":     { "PRI": "#00aaff", ... }
+        "Rencora Green": { "PRI": "#00ff41", "BG": "#000a00", ... },
+        "My Blue":       { "PRI": "#00aaff", ... }
       }
     }
 
-Die Keys entsprechen den Attributen der Farbklasse `C` in ui.py. Ein Profil
-muss nicht alle Keys enthalten — fehlende behalten den eingebauten Standard.
-Dieselbe Datei wird vom Dashboard-Server (/api/theme) gelesen, damit exe und
-Browser-Dashboard immer dasselbe Schema zeigen.
+The keys correspond to the attributes of the color class `C` in ui.py. A
+profile need not contain all keys — missing ones keep the built-in default.
+The same file is read by the dashboard server (/api/theme), so that the exe
+and the browser dashboard always show the same scheme.
 """
 import json
 import re
@@ -272,7 +272,7 @@ def get_active_colors() -> dict:
 def save_profile(name: str, colors: dict, make_active: bool = True) -> None:
     name = name.strip()
     if not name:
-        raise ValueError("Profilname darf nicht leer sein")
+        raise ValueError("Profile name must not be empty")
     data = _read_file()
     data["profiles"][name] = _sanitize(colors)
     if make_active:

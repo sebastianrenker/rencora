@@ -1,38 +1,37 @@
 """
 core/proactive_engine.py
 
-NEUE DATEI - macht RENCORA proaktiv statt nur reaktiv.
+NEW FILE - makes RENCORA proactive instead of only reactive.
 
-Bisher meldet sich RENCORA ausschliesslich, wenn der Nutzer etwas sagt
-oder ein Tool aufruft. Diese Datei fuegt einen Hintergrund-Loop hinzu,
-der periodisch eine Reihe von "Checks" ausfuehrt (CPU/RAM-Last, faellige
-Reminder, neue Kalendertermine, etc.) und RENCORA ueber session.speak()
-unaufgefordert sprechen laesst, wenn ein Check etwas Meldenswertes findet.
+So far RENCORA only speaks up when the user says something or calls a
+tool. This file adds a background loop that periodically runs a set of
+"checks" (CPU/RAM load, due reminders, new calendar events, etc.) and
+lets RENCORA speak unprompted via session.speak() when a check finds
+something worth reporting.
 
-ARCHITEKTUR:
-- ProactiveEngine ist komplett eigenstaendig und kennt RencoraLive nicht
-  direkt - sie bekommt bei start() nur eine `speak_fn`-Callback (also
-  z.B. rencora.speak) und eine optionale `hologram` Referenz uebergeben.
-  Dadurch bleibt main.py minimal-invasiv patchbar: ein Import + ein
-  Task in der bestehenden TaskGroup.
-- Jeder Check ist eine einzelne Funktion mit Signatur
+ARCHITECTURE:
+- ProactiveEngine is completely standalone and does not know RencoraLive
+  directly - at start() it only receives a `speak_fn` callback (e.g.
+  rencora.speak) and an optional `hologram` reference. This keeps main.py
+  minimally-invasively patchable: one import + one task in the existing
+  TaskGroup.
+- Each check is a single function with the signature
       def check(ctx: ProactiveContext) -> ProactiveEvent | None
-  registriert in CHECKS unten. Neue Checks ergaenzen heisst: Funktion
-  schreiben, in CHECKS eintragen - fertig, kein bestehender Code wird
-  angefasst.
-- Cooldowns pro Check verhindern Spam (z.B. nicht alle 20s an die
-  CPU-Last erinnern). Eigener Zustand pro Check liegt in
-  ProactiveContext.state, das zwischen Durchlaeufen erhalten bleibt.
-- Ein einfacher "Ruhe-Modus" (quiet_hours) unterdrueckt proaktive
-  Meldungen nachts, ohne den Loop selbst zu stoppen (Checks laufen
-  weiter, sie werden nur nicht gesprochen).
+  registered in CHECKS below. Adding new checks means: write a function,
+  add it to CHECKS - done, no existing code is touched.
+- Cooldowns per check prevent spam (e.g. not reminding about CPU load
+  every 20s). Per-check state lives in ProactiveContext.state, which is
+  preserved between runs.
+- A simple "quiet mode" (quiet_hours) suppresses proactive messages at
+  night without stopping the loop itself (checks keep running, they are
+  just not spoken).
 
-SICHERHEIT / ZURUECKHALTUNG:
-- Proaktive Meldungen sind IMMER kurz (siehe PROACTIVE_PREFIX im Prompt-
-  Patch) und unterbrechen niemals eine laufende Spracheingabe/-ausgabe
-  (Check `ctx.is_busy()` vor jedem speak()).
-- Bei jedem Fehler in einem einzelnen Check wird nur dieser Check
-  uebersprungen - ein kaputter Check darf nie die ganze Engine crashen.
+SAFETY / RESTRAINT:
+- Proactive messages are ALWAYS short (see PROACTIVE_PREFIX in the prompt
+  patch) and never interrupt an ongoing voice input/output (check
+  `ctx.is_busy()` before each speak()).
+- On any error in a single check, only that check is skipped - a broken
+  check must never crash the whole engine.
 """
 
 from __future__ import annotations
@@ -67,7 +66,7 @@ def _base_dir() -> Path:
 
 def _load_settings() -> dict:
     """
-    Optionale Datei config/proactive_settings.json, z.B.:
+    Optional file config/proactive_settings.json, e.g.:
     {
       "enabled": true,
       "quiet_hours": ["23:00", "07:30"],
@@ -75,7 +74,7 @@ def _load_settings() -> dict:
       "cpu_sustained_seconds": 120,
       "disk_low_gb": 10
     }
-    Fehlt die Datei oder ein Feld, greifen die Defaults oben.
+    If the file or a field is missing, the defaults above apply.
     """
     path = _base_dir() / CONFIG_REL_PATH
     if not path.exists():
@@ -88,7 +87,7 @@ def _load_settings() -> dict:
 
 @dataclass
 class ProactiveEvent:
-    """Was ein Check melden will."""
+    """What a check wants to report."""
     message: str
     channel: str = "system"
     cooldown_seconds: int = 600
@@ -97,14 +96,14 @@ class ProactiveEvent:
 
 @dataclass
 class ProactiveContext:
-    """Wird an jeden Check uebergeben. Haelt geteilten Zustand zwischen Durchlaeufen."""
+    """Passed to every check. Holds shared state between runs."""
     state: dict = field(default_factory=dict)
     settings: dict = field(default_factory=dict)
     is_busy: Callable[[], bool] = lambda: False
 
 
 def check_system_load(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
-    """Warnt, wenn CPU ueber laengere Zeit sehr hoch ist (z.B. haengender Prozess)."""
+    """Warns when the CPU is very high for a longer time (e.g. a hanging process)."""
     if psutil is None:
         return None
 
@@ -138,7 +137,7 @@ def check_system_load(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
 
 
 def check_low_disk(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
-    """Warnt, wenn auf dem Systemlaufwerk wenig Platz frei ist."""
+    """Warns when there is little free space on the system drive."""
     if psutil is None:
         return None
 
@@ -164,13 +163,13 @@ def check_low_disk(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
 
 def check_due_reminders(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
     """
-    Liest memory/long_term.json (Kategorie 'wishes'/'notes' wird vom
-    bestehenden reminder-Tool nicht dafuer genutzt - Reminder laufen ueber
-    den OS-Scheduler und feuern eigene Notify-Skripte). Dieser Check ist
-    daher bewusst fuer eine ZWEITE, leichtgewichtige Klasse von Remindern
-    gedacht: Dinge, die der Nutzer beilaeufig erwaehnt hat und die
-    save_memory unter category="due_items" ablegt (siehe Prompt-Patch).
-    Erwartetes Format pro Eintrag:
+    Reads memory/long_term.json (the 'wishes'/'notes' category is not
+    used for this by the existing reminder tool - reminders run via the
+    OS scheduler and fire their own notify scripts). This check is
+    therefore deliberately meant for a SECOND, lightweight class of
+    reminders: things the user mentioned in passing that save_memory
+    stores under category="due_items" (see the prompt patch).
+    Expected format per entry:
         {"due_items": {"<key>": {"value": "...", "due_at": "2026-06-30T09:00:00"}}}
     """
     mem_path = _base_dir() / "memory" / "long_term.json"
@@ -212,10 +211,10 @@ def check_due_reminders(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
 
 def check_upcoming_calendar_event(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
     """
-    Meldet Kalendertermine, die in <=10 Minuten beginnen.
-    Nutzt actions/calendar_mail.py (siehe dort), faellt aber still
-    auf "nichts melden" zurueck, falls die Kalender-Integration nicht
-    eingerichtet ist - das darf den Rest der Engine nie blockieren.
+    Reports calendar events that start in <=10 minutes.
+    Uses actions/calendar_mail.py (see there), but silently falls back
+    to "report nothing" if the calendar integration is not set up -
+    this must never block the rest of the engine.
     """
     try:
         from actions.calendar_mail import get_upcoming_events
@@ -249,7 +248,7 @@ def check_upcoming_calendar_event(ctx: ProactiveContext) -> Optional[ProactiveEv
 
 
 def check_unread_important_mail(ctx: ProactiveContext) -> Optional[ProactiveEvent]:
-    """Meldet neue ungelesene, als wichtig markierte Mails (siehe calendar_mail.py)."""
+    """Reports new unread mails marked as important (see calendar_mail.py)."""
     try:
         from actions.calendar_mail import get_unread_important_mail
     except Exception:
@@ -299,11 +298,11 @@ except Exception:
 
 class ProactiveEngine:
     """
-    Treibt die Checks periodisch an. Wird NICHT als eigener Thread
-    gestartet, sondern als asyncio-Task in der bestehenden TaskGroup von
-    RencoraLive.run()  - dadurch teilt sie sich
-    automatisch den Lifecycle mit Connect/Reconnect und muss beim
-    Reconnect nicht separat verwaltet werden.
+    Drives the checks periodically. It is NOT started as its own thread,
+    but as an asyncio task in the existing TaskGroup of
+    RencoraLive.run() - this way it automatically shares the lifecycle
+    with connect/reconnect and does not need to be managed separately on
+    reconnect.
     """
 
     def __init__(
@@ -341,7 +340,7 @@ class ProactiveEngine:
         return now >= start or now <= end
 
     async def run_forever(self) -> None:
-        """Async-Loop, als Task in main.py's TaskGroup eingehaengt."""
+        """Async loop, hooked in as a task in main.py's TaskGroup."""
         import asyncio
 
         if not self._enabled:

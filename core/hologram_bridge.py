@@ -1,28 +1,27 @@
 """
 core/hologram_bridge.py
 
-NEUE DATEI - Teil der Integration mit Neural Hologram OS.
+NEW FILE - part of the integration with Neural Hologram OS.
 
-Diese Datei ist komplett eigenstaendig und ergaenzt RENCORA, ohne
-bestehenden Code zu ersetzen. Sie stellt eine duenne, fehlertolerante
-Bruecke zum Neural Hologram OS her:
+This file is completely standalone and complements RENCORA without
+replacing existing code. It provides a thin, fault-tolerant bridge to
+Neural Hologram OS:
 
-  RENCORA (dieser Prozess)  --WebSocket-->  Neural Hologram OS
-                                              (lauscht auf ws://127.0.0.1:8765,
-                                               siehe brain_core/connector.py)
+  RENCORA (this process)  --WebSocket-->  Neural Hologram OS
+                                            (listens on ws://127.0.0.1:8765,
+                                             see brain_core/connector.py)
 
-WICHTIG - Fehlertoleranz:
-Neural Hologram OS ist OPTIONAL. Wenn es nicht laeuft (Verbindung
-schlaegt fehl), darf RENCORA dadurch NIEMALS abstuerzen, haengen bleiben
-oder langsamer werden. Jede send_event()-Methode ist deshalb:
-  - non-blocking fuer den Aufrufer (Events werden in einer Queue
-    abgelegt, ein Hintergrundthread mit eigenem asyncio-Loop sendet sie)
-  - komplett still bei Verbindungsfehlern (kein Crash, kein Traceback
-    im Log, da das fuer den Nutzer kein RENCORA-Fehler ist)
-  - automatisch wiederverbindend, falls Neural Hologram OS spaeter
-    gestartet wird
+IMPORTANT - fault tolerance:
+Neural Hologram OS is OPTIONAL. If it is not running (connection
+fails), RENCORA must NEVER crash, hang or slow down because of it.
+Every send_event() method is therefore:
+  - non-blocking for the caller (events are placed in a queue, a
+    background thread with its own asyncio loop sends them)
+  - completely silent on connection errors (no crash, no traceback
+    in the log, since that is not a RENCORA error for the user)
+  - automatically reconnecting if Neural Hologram OS is started later
 
-Verwendung (siehe ui.py, set_state()):
+Usage (see ui.py, set_state()):
     from core.hologram_bridge import hologram_bridge
     hologram_bridge.send_thought_state("thinking")
     hologram_bridge.send_agent_event("dev_agent", status="running")
@@ -56,15 +55,14 @@ _STATE_MAP = {
 
 class HologramBridge:
     """
-    Singleton-artige Bruecke (eine Instanz pro Prozess, siehe
-    `hologram_bridge` Modul-Variable unten). Haelt eine Queue fuer
-    ausgehende Events und einen Hintergrundthread, der versucht, sie an
-    Neural Hologram OS zu senden - ohne den Rest von RENCORA je zu
-    blockieren.
+    Singleton-like bridge (one instance per process, see the
+    `hologram_bridge` module variable below). Holds a queue for
+    outgoing events and a background thread that tries to send them to
+    Neural Hologram OS - without ever blocking the rest of RENCORA.
 
-    Empfaengt zusaetzlich eingehende command-Events vom Hologramm
-    (z.B. von Gesten oder Sprachbefehlen erkannt) und leitet sie an
-    einen registrierbaren Callback weiter (siehe on_command).
+    Additionally receives incoming command events from the hologram
+    (e.g. recognized from gestures or voice commands) and forwards them
+    to a registrable callback (see on_command).
     """
 
     def __init__(self, ws_url: str = _HOLOGRAM_WS_URL) -> None:
@@ -76,7 +74,7 @@ class HologramBridge:
         self._on_command_callback = None
 
     def start(self) -> None:
-        """Startet den Hintergrund-Sendethread. Sicher mehrfach aufrufbar."""
+        """Starts the background send thread. Safe to call multiple times."""
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop_requested.clear()
@@ -93,9 +91,9 @@ class HologramBridge:
 
     def send_thought_state(self, rencora_state: str) -> None:
         """
-        Uebersetzt einen RENCORA-internen Zustand (LISTENING/THINKING/
-        SPEAKING/SLEEPING) in einen Neural-Hologram-OS thought_state und
-        legt das Event in die Sendequeue.
+        Translates an internal RENCORA state (LISTENING/THINKING/
+        SPEAKING/SLEEPING) into a Neural Hologram OS thought_state and
+        places the event in the send queue.
         """
         mapped = _STATE_MAP.get(rencora_state)
         if mapped is None:
@@ -117,12 +115,12 @@ class HologramBridge:
 
     def on_command(self, callback) -> None:
         """
-        Registriert eine Funktion, die aufgerufen wird, wenn ein
-        Befehl vom Hologramm eintrifft (Geste oder Sprachbefehl, von
-        Neural Hologram OS bereits interpretiert). callback erhaelt
-        ein dict mit mindestens 'command_type' und optional 'target'.
+        Registers a function that is called when a command arrives
+        from the hologram (gesture or voice command, already interpreted
+        by Neural Hologram OS). The callback receives a dict with at
+        least 'command_type' and optionally 'target'.
 
-        Beispiel (siehe main.py RencoraLive.__init__):
+        Example (see main.py RencoraLive.__init__):
             hologram_bridge.on_command(lambda cmd: rencora._on_text_command(
                 _hologram_command_to_text(cmd)
             ))
@@ -156,8 +154,8 @@ class HologramBridge:
             import websockets
         except ImportError:
             logger.info(
-                "Paket 'websockets' nicht installiert - Hologramm-Bruecke deaktiviert "
-                "(optional, siehe requirements.txt: websockets>=16.0)."
+                "Package 'websockets' not installed - hologram bridge disabled "
+                "(optional, see requirements.txt: websockets>=16.0)."
             )
             return
 
@@ -176,7 +174,7 @@ class HologramBridge:
                 await asyncio.sleep(3)
 
     async def _receive_loop(self, ws) -> None:
-        """Empfaengt eingehende Nachrichten (Gesten-/Sprachbefehle) vom Hologramm."""
+        """Receives incoming messages (gesture/voice commands) from the hologram."""
         async for raw_message in ws:
             if self._stop_requested.is_set():
                 return
@@ -201,7 +199,7 @@ class HologramBridge:
         try:
             self._on_command_callback(payload)
         except Exception:
-            logger.exception("Fehler im on_command-Callback.")
+            logger.exception("Error in the on_command callback.")
 
     async def _drain_queue(self, ws) -> None:
         loop = asyncio.get_event_loop()

@@ -1,9 +1,9 @@
-"""Zentraler Zugriff auf den Gemini-Schluessel mit DPAPI-Schutz im Ruhezustand.
+"""Central access to the Gemini key with DPAPI protection at rest.
 
-Beim ersten Lesen wird ein im Klartext gespeicherter Schluessel automatisch nach
-DPAPI verschluesselt (`gemini_api_key_enc`) und der Klartext aus der Konfiguration
-entfernt. Der verschluesselte Blob ist an das Windows-Benutzerkonto gebunden.
-Auf Nicht-Windows-Systemen bleibt der Klartext-Fallback.
+On the first read, a key stored in plaintext is automatically encrypted
+with DPAPI (`gemini_api_key_enc`) and the plaintext is removed from the
+configuration. The encrypted blob is bound to the Windows user account.
+On non-Windows systems the plaintext fallback remains.
 """
 
 import base64
@@ -22,8 +22,8 @@ _log = logging.getLogger("rencora.secrets")
 
 
 def _valid(key: str | None) -> bool:
-    """True nur bei einem echten Schluessel (nicht leer, nicht der
-    Vorlagen-Platzhalter). So erscheint das Setup-Fenster bei Erstinstallation."""
+    """True only for a real key (not empty, not the template
+    placeholder). This way the setup window appears on a first install."""
     k = (key or "").strip()
     return bool(k) and k != _PLACEHOLDER
 
@@ -59,12 +59,12 @@ def get_gemini_key() -> str:
                 return _cache
         except Exception:
             _log.warning(
-                "DPAPI-Entschluesselung des Gemini-Schluessels fehlgeschlagen "
-                "(korrupter Blob oder anderes Windows-Konto). Kein Schluessel geladen."
+                "DPAPI decryption of the Gemini key failed "
+                "(corrupt blob or different Windows account). No key loaded."
             )
     plain = d.get(_PLAIN, "") or ""
     if not _valid(plain):
-        return ""   # Platzhalter/leer -> noch kein echter Schluessel
+        return ""   # placeholder/empty -> no real key yet
     if dpapi.available():
         try:
             d[_ENC] = base64.b64encode(dpapi.protect(plain.encode("utf-8"))).decode("ascii")
@@ -72,8 +72,8 @@ def get_gemini_key() -> str:
             _save(d)
         except Exception:
             _log.warning(
-                "DPAPI-Migration des Klartext-Schluessels fehlgeschlagen; "
-                "Schluessel bleibt vorerst im Klartext gespeichert."
+                "DPAPI migration of the plaintext key failed; "
+                "the key remains stored in plaintext for now."
             )
     _cache = plain
     return plain

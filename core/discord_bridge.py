@@ -1,33 +1,33 @@
 """
-core/discord_bridge.py — Anbindung des externen discord_action-Moduls an den
-RENCORA-Kern (die laufende Gemini-Live-Session in main.py).
+core/discord_bridge.py — connects the external discord_action module to the
+RENCORA core (the running Gemini live session in main.py).
 
-Folgt demselben Muster wie core/hologram_bridge.py und die
-Dashboard-Phone-Relay-Anbindung (dashboard/server.py + main.py):
+Follows the same pattern as core/hologram_bridge.py and the
+dashboard phone-relay connection (dashboard/server.py + main.py):
 
-  Eingehend  (discord_action -> RENCORA):
+  Inbound   (discord_action -> RENCORA):
     POST /inbound  {"speaker": "...", "text": "...", "is_owner": bool}
-    Der Text wird — mit Sprecher-Praefix, damit RENCORA weiss, WER im
-    Discord-Call/-Chat gerade spricht — ganz normal als Text-Turn in die
-    laufende Session eingespeist (gleicher Pfad wie _on_text_command).
-    Die eigentliche Consent-Pruefung (darf dieser Discord-Nutzer ueberhaupt
-    transkribiert/weitergeleitet werden) passiert VOR diesem Aufruf im
-    discord_action-Modul selbst (permissions/consent.py) — der Kern hier
-    vertraut darauf und nimmt keine eigene Consent-Logik vor.
+    The text is — with a speaker prefix, so RENCORA knows WHO is
+    speaking in the Discord call/chat — fed as a normal text turn into
+    the running session (the same path as _on_text_command).
+    The actual consent check (may this Discord user be transcribed/
+    forwarded at all) happens BEFORE this call in the discord_action
+    module itself (permissions/consent.py) — the core here trusts that
+    and performs no consent logic of its own.
 
-  Ausgehend (RENCORA -> discord_action):
+  Outbound  (RENCORA -> discord_action):
     WS /events
-      - Text-Frames: {"type": "assistant_text", "text": "..."} bei jedem
-        abgeschlossenen Antwort-Turn (siehe main.py _receive_audio).
-      - Binaer-Frames: rohe TTS-Audio-Chunks (24kHz, mono, 16-bit PCM), so
-        wie sie auch an die lokalen Lautsprecher gehen. discord_action
-        resampled diese auf 48kHz/Stereo und spielt sie live in den
-        Voice-Channel.
+      - Text frames: {"type": "assistant_text", "text": "..."} on every
+        completed response turn (see main.py _receive_audio).
+      - Binary frames: raw TTS audio chunks (24kHz, mono, 16-bit PCM), the
+        same ones that also go to the local speakers. discord_action
+        resamples these to 48kHz/stereo and plays them live into the
+        voice channel.
 
-Laeuft nur auf 127.0.0.1 (kein Remote-Zugriff) auf einem eigenen Port,
-getrennt vom Dashboard, damit das Discord-Modul unabhaengig von dessen
-SSL/Tunnel-Konfiguration angebunden werden kann. Ist optional — laeuft
-discord_action nicht, hat dieses Modul keine sichtbare Auswirkung.
+Runs only on 127.0.0.1 (no remote access) on its own port, separate
+from the dashboard, so the Discord module can be connected independently
+of the dashboard's SSL/tunnel configuration. It is optional — if
+discord_action is not running, this module has no visible effect.
 """
 import asyncio
 import json

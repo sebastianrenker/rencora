@@ -1,15 +1,15 @@
 """
-core/globe_render.py — texturierter 3D-Erdglobus per orthografischer
-Kugel-Projektion (Pixel-Sampling), ohne OpenGL.
+core/globe_render.py — textured 3D Earth globe via orthographic
+sphere projection (pixel sampling), without OpenGL.
 
-Sampelt eine aequirechteckige Erdtextur (assets/earth_texture.jpg, NASA
-"Blue Marble" — gemeinfrei) ueber die inverse orthografische Projektion
-und faerbt sie als Duotone im aktiven Theme-Akzent ein. Komplett mit
-numpy vektorisiert; ein 400px-Globus rechnet in wenigen Millisekunden.
+Samples an equirectangular Earth texture (assets/earth_texture.jpg, NASA
+"Blue Marble" — public domain) via the inverse orthographic projection
+and colors it as a duotone in the active theme accent. Fully vectorized
+with numpy; a 400px globe computes in a few milliseconds.
 
-Verwendet von ui.HudCanvas: das Ergebnis wird als QPixmap gecacht und nur
-bei Aenderung von Groesse, Projektionslaenge (Atem-Rotation) oder
-Akzentfarbe neu berechnet.
+Used by ui.HudCanvas: the result is cached as a QPixmap and only
+recomputed on a change of size, projection longitude (breathing rotation)
+or accent color.
 """
 from __future__ import annotations
 

@@ -1,8 +1,8 @@
-"""Windows DPAPI (CryptProtectData/CryptUnprotectData) fuer Secrets im Ruhezustand.
+"""Windows DPAPI (CryptProtectData/CryptUnprotectData) for secrets at rest.
 
-Geschuetzte Daten sind an das Windows-Benutzerkonto gebunden: ein kopierter Blob
-laesst sich auf einem anderen Rechner oder unter einem anderen Konto nicht
-entschluesseln. Auf Nicht-Windows-Systemen ist DPAPI nicht verfuegbar.
+Protected data is bound to the Windows user account: a copied blob
+cannot be decrypted on another machine or under another account.
+On non-Windows systems DPAPI is not available.
 """
 
 import ctypes
@@ -32,7 +32,7 @@ if _AVAILABLE:
         src, dst = _to_blob(data), _BLOB()
         if not fn(ctypes.byref(src), None, None, None, None,
                   _CRYPTPROTECT_UI_FORBIDDEN, ctypes.byref(dst)):
-            raise OSError(f"DPAPI-Aufruf fehlgeschlagen: {ctypes.GetLastError()}")
+            raise OSError(f"DPAPI call failed: {ctypes.GetLastError()}")
         return _from_blob(dst)
 
 
@@ -42,11 +42,11 @@ def available() -> bool:
 
 def protect(data: bytes) -> bytes:
     if not _AVAILABLE:
-        raise OSError("DPAPI ist nur unter Windows verfuegbar")
+        raise OSError("DPAPI is only available on Windows")
     return _call(_crypt32.CryptProtectData, data)
 
 
 def unprotect(data: bytes) -> bytes:
     if not _AVAILABLE:
-        raise OSError("DPAPI ist nur unter Windows verfuegbar")
+        raise OSError("DPAPI is only available on Windows")
     return _call(_crypt32.CryptUnprotectData, data)

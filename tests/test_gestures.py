@@ -1,4 +1,4 @@
-"""Tests fuer die Gesten-Klassifikation der Handsteuerung (ohne Webcam/mediapipe)."""
+"""Tests for the gesture classification of the hand control (without webcam/mediapipe)."""
 
 import sys
 from pathlib import Path
@@ -20,7 +20,7 @@ def _hand(index_up=False, middle_up=False, ring_up=False, pinky_up=False,
     pts[0] = (0.5, 0.9)
     pts[6], pts[10], pts[14], pts[18] = (0.50, 0.5), (0.55, 0.5), (0.60, 0.5), (0.65, 0.5)
     pts[8], pts[12], pts[16], pts[20] = (0.50, 0.6), (0.55, 0.6), (0.60, 0.6), (0.65, 0.6)
-    pts[4] = (0.20, 0.6)  # Daumen weit weg -> kein Pinch
+    pts[4] = (0.20, 0.6)  # thumb far away -> no pinch
     if index_up:  pts[8] = (0.50, 0.3)
     if middle_up: pts[12] = (0.55, 0.3)
     if ring_up:   pts[16] = (0.60, 0.3)

@@ -1,8 +1,8 @@
-"""dashboard/status_api.py — Datenschicht fuer die zentrale Status-Ansicht
-(Teil 14). Reine, testbare Zusammenstellung; die HTTP-Endpunkte in server.py
-sind duenne, auth-geschuetzte Wrapper darum.
+"""dashboard/status_api.py — data layer for the central status view
+(part 14). A pure, testable assembly; the HTTP endpoints in server.py
+are thin, auth-protected wrappers around it.
 
-Alles nur-lesend. Keine Secrets, keine privaten Inhalte.
+Everything read-only. No secrets, no private content.
 """
 
 from __future__ import annotations

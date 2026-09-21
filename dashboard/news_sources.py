@@ -1,12 +1,12 @@
 """
-dashboard/news_sources.py — kuratierte RSS-Quellen fuer die Weltkarte.
+dashboard/news_sources.py — curated RSS sources for the world map.
 
-Feste Zuordnungstabelle pro Outlet statt Live-Bewertung durch die KI:
-schneller, kostenlos (keine Zusatz-API), und konsistent bei jedem Abruf.
-Einstufung orientiert sich an gaengigen Medienbias-Uebersichten
-(AllSides / Ad Fontes Media) - eine Vereinfachung, keine exakte Wissenschaft.
+A fixed mapping table per outlet instead of live rating by the AI:
+faster, free (no extra API), and consistent on every fetch.
+The classification follows common media-bias overviews
+(AllSides / Ad Fontes Media) - a simplification, not exact science.
 
-Jede Quelle: (Anzeigename, RSS-URL, Bias-Label, Sprache des Feeds)
+Each source: (display name, RSS URL, bias label, feed language)
 """
 
 

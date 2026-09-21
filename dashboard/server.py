@@ -70,9 +70,9 @@ UPLOADS_DIR = _make_uploads_dir()
 
 
 def _safe_filename(raw: str) -> str:
-    """Reduziert einen vom Client gelieferten Dateinamen auf einen sicheren
-    Basisnamen: entfernt Verzeichnisanteile (Pfad-Traversal) und ersetzt
-    problematische Zeichen. Der Rueckgabewert enthaelt nie Separatoren."""
+    """Reduces a client-provided file name to a safe base name:
+    removes directory parts (path traversal) and replaces problematic
+    characters. The return value never contains separators."""
     name = Path(raw).name
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', name).strip(". ")
     return name or "upload"
@@ -120,13 +120,13 @@ _CRYPTOJS_FILE = STATIC_DIR / "crypto-js.min.js"
 
 
 def _firewall_settings() -> tuple[bool, bool]:
-    """Liest (lan_firewall, allow_network_profile_change) aus config/security.json.
+    """Reads (lan_firewall, allow_network_profile_change) from config/security.json.
 
-    lan_firewall (Standard True): darf ueberhaupt eine Firewall-Regel fuer den
-      LAN-Zugriff angelegt werden. False = keine Netzwerk-/Rechteanhebung.
-    allow_network_profile_change (Standard False): darf ein als "Oeffentlich"
-      markiertes Netzwerk auf "Privat" umgestellt werden. Standard aus, weil das
-      die Firewall in fremden Netzen (z. B. oeffentliches WLAN) schwaechen wuerde.
+    lan_firewall (default True): whether a firewall rule for LAN access may
+      be created at all. False = no network/privilege elevation.
+    allow_network_profile_change (default False): whether a network marked
+      "Public" may be switched to "Private". Off by default, because that
+      would weaken the firewall on foreign networks (e.g. public Wi-Fi).
     """
     try:
         import json as _json
@@ -153,8 +153,8 @@ def _ensure_network_access(port: int) -> None:
 
     lan_firewall, allow_profile_change = _firewall_settings()
     if not lan_firewall:
-        print("[Dashboard] LAN-Firewallregel per Konfiguration deaktiviert "
-              "(lan_firewall=false). Fernzugriff nur ueber den Internet-Tunnel.")
+        print("[Dashboard] LAN firewall rule disabled by configuration "
+              "(lan_firewall=false). Remote access only via the internet tunnel.")
         return
 
 
@@ -192,10 +192,10 @@ def _ensure_network_access(port: int) -> None:
         need_prog    = not _netsh_rule_exists(prog_rule)
         need_private = allow_profile_change and _network_is_public()
         if not allow_profile_change and _network_is_public():
-            print("[Dashboard] Netzwerk ist als 'Oeffentlich' eingestuft. RENCORA "
-                  "aendert das nicht automatisch (allow_network_profile_change=false). "
-                  "Fuer LAN-Zugriff das Netzwerk in den Windows-Einstellungen auf "
-                  "'Privat' stellen oder den Internet-Tunnel nutzen.")
+            print("[Dashboard] The network is classified as 'Public'. RENCORA "
+                  "does not change that automatically (allow_network_profile_change=false). "
+                  "For LAN access, set the network to 'Private' in the Windows "
+                  "settings or use the internet tunnel.")
 
         if not need_port and not need_prog and not need_private:
             return
@@ -463,9 +463,9 @@ class DashboardServer:
         return f"{proto}://{self._ip}:{PORT}"
 
     def local_page_url(self, path: str = "") -> str:
-        """Lokale http-URL einer Dashboard-Seite (z.B. 'hologram') fuer das
-        Oeffnen im Browser vom Desktop aus. 127.0.0.1 ist ein sicherer Kontext,
-        daher funktioniert dort auch der Kamerazugriff (getUserMedia)."""
+        """Local http URL of a dashboard page (e.g. 'hologram') for opening
+        in the browser from the desktop. 127.0.0.1 is a secure context,
+        so camera access (getUserMedia) also works there."""
         return f"http://127.0.0.1:{PORT}/{path.lstrip('/')}"
 
     def get_manual_url(self) -> str:
@@ -597,7 +597,7 @@ class DashboardServer:
             try:
                 return HTMLResponse(globe_file.read_text(encoding="utf-8"))
             except Exception:
-                return HTMLResponse("Globe-Seite nicht gefunden.", status_code=404)
+                return HTMLResponse("Globe page not found.", status_code=404)
 
         @app.get("/hud", response_class=HTMLResponse)
         async def hud_page():
@@ -605,7 +605,7 @@ class DashboardServer:
             try:
                 return HTMLResponse(hud_file.read_text(encoding="utf-8"))
             except Exception:
-                return HTMLResponse("HUD-Seite nicht gefunden.", status_code=404)
+                return HTMLResponse("HUD page not found.", status_code=404)
 
         @app.get("/hologram", response_class=HTMLResponse)
         async def hologram_page():
@@ -613,7 +613,7 @@ class DashboardServer:
             try:
                 return HTMLResponse(f.read_text(encoding="utf-8"))
             except Exception:
-                return HTMLResponse("Hologramm-Seite nicht gefunden.", status_code=404)
+                return HTMLResponse("Hologram page not found.", status_code=404)
 
         @app.get("/visualizer", response_class=HTMLResponse)
         async def visualizer_page():
@@ -621,7 +621,7 @@ class DashboardServer:
             try:
                 return HTMLResponse(f.read_text(encoding="utf-8"))
             except Exception:
-                return HTMLResponse("Visualizer-Seite nicht gefunden.", status_code=404)
+                return HTMLResponse("Visualizer page not found.", status_code=404)
 
         @app.get("/static/vendor/{fname}")
         async def vendor_file(fname: str):
@@ -736,10 +736,10 @@ class DashboardServer:
 
         @app.post("/api/pair")
         async def pair_native(req: Request):
-            """Natives App-Pairing (Android/iPad). Nimmt denselben Einmal-Key
-            entgegen, den auch der QR-Code für den Browser enthält, und gibt
-            Token + Device-Token als JSON zurück statt als HTML-Redirect mit
-            sessionStorage-JS (das eine native App nicht ausführen kann)."""
+            """Native app pairing (Android/iPad). Accepts the same one-time key
+            that the QR code for the browser also contains, and returns the
+            token + device token as JSON instead of an HTML redirect with
+            sessionStorage JS (which a native app cannot execute)."""
             ip  = self._client_ip(req)
             now = time.time()
             if self._is_login_blocked(ip):
@@ -762,7 +762,7 @@ class DashboardServer:
             if self._connect_callback:
                 self._connect_callback()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "App-Verbindung hergestellt (Pairing-Code)."}
+                {"type": "sys", "text": "App connection established (pairing code)."}
             ))
             return JSONResponse({"ok": True, "token": tok, "device_token": dev_tok, "key": key})
 
@@ -857,11 +857,11 @@ class DashboardServer:
                 file: UploadFile = FastAPIFile(...),
                 text: str = "",
             ):
-                """Nimmt ein Foto von der App entgegen (z.B. 'Hey BASI,
-                analysiere dieses Objekt' mit Kamerabild) und speist es in
-                dieselbe Gemini-Live-Vision-Session ein, die auch die PC-
-                Webcam benutzt. Die Antwort kommt asynchron über /ws
-                (type=='log') an alle verbundenen Geräte zurück."""
+                """Accepts a photo from the app (e.g. 'Hey BASI,
+                analyze this object' with a camera image) and feeds it into
+                the same Gemini live vision session that the PC webcam also
+                uses. The response comes back asynchronously via /ws
+                (type=='log') to all connected devices."""
                 if not _auth(req):
                     return JSONResponse({"error": "Unauthorized"}, status_code=401)
                 try:
@@ -1020,15 +1020,15 @@ class DashboardServer:
                 })
 
 
-                note_part = f" Notiz vom Nutzer dazu: \"{note}\"." if note else ""
+                note_part = f" User note on it: \"{note}\"." if note else ""
                 instruction = (
                     f"[SECOND_BRAIN_UPLOAD] path={dest} | name={dest.name}\n"
-                    f"Der Nutzer hat gerade '{dest.name}' fuers Second Brain "
-                    f"hochgeladen.{note_part} Werte die Datei mit dem "
-                    f"second_brain_save-Tool aus (file_path={dest}"
+                    f"The user just uploaded '{dest.name}' to the Second Brain."
+                    f"{note_part} Process the file with the "
+                    f"second_brain_save tool (file_path={dest}"
                     + (f", note=\"{note}\"" if note else "")
-                    + f") und sag danach in maximal zwei kurzen Saetzen, was du dir "
-                    f"gemerkt hast."
+                    + f") and then say, in at most two short sentences, what you "
+                    f"remembered."
                 )
                 await self._command_queue.put(instruction)
                 if self._wake_callback:
@@ -1045,9 +1045,9 @@ class DashboardServer:
 
         @app.get("/api/theme")
         async def get_theme():
-            """Aktives Farbprofil (config/themes.json) — haelt Browser-Dashboard
-            und exe farblich synchron. Bewusst ohne Auth: reine Farbwerte,
-            wird schon von der Login-Seite gebraucht."""
+            """Active color profile (config/themes.json) — keeps the browser
+            dashboard and the exe color-synced. Deliberately without auth: pure
+            color values, already needed by the login page."""
             try:
                 from core.theme_manager import get_active_colors
                 return JSONResponse(get_active_colors())
@@ -1160,9 +1160,9 @@ class DashboardServer:
         log_path = BASE_DIR / "dashboard_error.log"
 
         def _dlog(msg: str) -> None:
-            """Schreibt Dashboard-Statusmeldungen in eine Datei neben der exe -
-            print() ist in der fensterlosen RENCORA.exe unsichtbar, deshalb war
-            ein Server-Startfehler bisher komplett stumm."""
+            """Writes dashboard status messages to a file next to the exe -
+            print() is invisible in the windowless RENCORA.exe, so a server
+            start error used to be completely silent."""
             try:
                 from datetime import datetime as _dt
                 with open(log_path, "a", encoding="utf-8") as f:
@@ -1171,9 +1171,9 @@ class DashboardServer:
                 pass
 
         if not _DEPS_OK:
-            msg = ("fastapi/uvicorn/cryptography konnten nicht geladen werden - "
-                   "Dashboard deaktiviert. (In der exe: Build-Problem, bitte melden. "
-                   "Im Quellcode-Betrieb: pip install fastapi uvicorn[standard] cryptography)")
+            msg = ("fastapi/uvicorn/cryptography could not be loaded - "
+                   "dashboard disabled. (In the exe: a build problem, please report it. "
+                   "Running from source: pip install fastapi uvicorn[standard] cryptography)")
             print(f"[Dashboard] {msg}")
             _dlog(msg)
             return
@@ -1197,7 +1197,7 @@ class DashboardServer:
                 **({"ssl_keyfile": str(ssl_key), "ssl_certfile": str(ssl_cert)} if use_ssl else {}),
             )
             proto = "https" if use_ssl else "http"
-            _dlog(f"Starte Dashboard auf {proto}://{self._ip}:{port_try} ...")
+            _dlog(f"Starting dashboard on {proto}://{self._ip}:{port_try} ...")
             print(f"[Dashboard] {proto}://{self._ip}:{port_try}")
 
             if use_ssl:
@@ -1205,21 +1205,21 @@ class DashboardServer:
 
             try:
                 await uvicorn.Server(cfg).serve()
-                _dlog("Dashboard-Server wurde regulaer beendet.")
+                _dlog("Dashboard server was shut down normally.")
                 return
             except (SystemExit, OSError) as e:
 
-                _dlog(f"Port {port_try} nicht nutzbar ({e!r}) - versuche naechsten Port.")
+                _dlog(f"Port {port_try} not usable ({e!r}) - trying the next port.")
                 continue
             except Exception:
-                _dlog("Dashboard-Absturz:\n" + _tb.format_exc())
+                _dlog("Dashboard crash:\n" + _tb.format_exc())
                 if use_ssl and not ssl_retry_done:
-                    _dlog("Versuche Neustart OHNE SSL (http) als Notfall-Fallback ...")
+                    _dlog("Trying a restart WITHOUT SSL (http) as an emergency fallback ...")
                     use_ssl = False
                     ssl_retry_done = True
                     continue
-                _dlog("Dashboard endgueltig deaktiviert - siehe Fehler oben.")
+                _dlog("Dashboard permanently disabled - see the error above.")
                 return
 
-        _dlog(f"Kein freier Port zwischen {base_port} und {base_port + 9} gefunden - "
-              "Dashboard deaktiviert. Belegt ein anderes Programm alle diese Ports?")
+        _dlog(f"No free port found between {base_port} and {base_port + 9} - "
+              "dashboard disabled. Is another program occupying all these ports?")

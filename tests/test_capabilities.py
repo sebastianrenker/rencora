@@ -1,4 +1,4 @@
-"""Tests fuer Berechtigungs-Taxonomie, Tool-Registry und Allowlist."""
+"""Tests for the permission taxonomy, tool registry and allowlist."""
 
 import sys
 from pathlib import Path

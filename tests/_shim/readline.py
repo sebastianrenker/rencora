@@ -1,6 +1,6 @@
-"""Harmloser readline-Ersatz. Das installierte pyreadline nutzt das unter
-Python 3.10+ entfernte collections.Callable und laesst sonst pytest scheitern.
-Nur fuer Tests: PYTHONPATH=tests/_shim voranstellen."""
+"""Harmless readline replacement. The installed pyreadline uses
+collections.Callable, removed in Python 3.10+, and otherwise makes pytest fail.
+For tests only: prepend PYTHONPATH=tests/_shim."""
 
 def parse_and_bind(*a, **k): pass
 def get_line_buffer(): return ""

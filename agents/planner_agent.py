@@ -1,22 +1,22 @@
 """
-agents/planner_agent.py — PlannerAgent, generalisiert aus
-actions/task_planner.py::_plan() (Teil 5 + Teil 13 Refactoring-Plan #6).
+agents/planner_agent.py — PlannerAgent, generalized from
+actions/task_planner.py::_plan() (part 5 + part 13 refactoring plan #6).
 
-Bisher war die Tool-Allowlist fuer den Mehrschritt-Planer hart auf 5-6
-Alltags-Tools begrenzt (_allowed_tools() in task_planner.py). Dieses Modul
-verallgemeinert das:
-  - PlannerAgent.plan(goal, tool_hints) -> list[Step]  bleibt vom Vertrag
-    her identisch zur alten _plan()-Funktion (gleicher Prompt, gleiches
-    JSON-Schema), ist aber kein task_planner.py-internes Detail mehr,
-    sondern fuer beliebige Aufrufer wiederverwendbar.
-  - build_tool_registry() ersetzt _allowed_tools() und stellt einen
-    deutlich groesseren, aber weiterhin bewusst kuratierten Tool-Katalog
-    bereit (siehe EXCLUDED_FROM_AUTONOMOUS_PLANNING unten fuer die
-    Begruendung, welche Tools *nicht* autonom verkettet werden).
+Previously the tool allowlist for the multi-step planner was hard-limited
+to 5-6 everyday tools (_allowed_tools() in task_planner.py). This module
+generalizes that:
+  - PlannerAgent.plan(goal, tool_hints) -> list[Step]  stays identical in
+    contract to the old _plan() function (same prompt, same JSON schema),
+    but is no longer a task_planner.py-internal detail, and is instead
+    reusable by any caller.
+  - build_tool_registry() replaces _allowed_tools() and provides a much
+    larger, but still deliberately curated tool catalog (see
+    EXCLUDED_FROM_AUTONOMOUS_PLANNING below for the rationale of which
+    tools are *not* chained autonomously).
 
-task_planner.py::agent_task() bleibt der duenne Aufrufer: baut die
-Registry, ruft PlannerAgent().plan(...), fuehrt die Schritte dann genau
-wie zuvor sequenziell aus (keine Verhaltensaenderung am Executor-Teil).
+task_planner.py::agent_task() stays the thin caller: it builds the
+registry, calls PlannerAgent().plan(...), then runs the steps exactly
+as before, sequentially (no behavior change to the executor part).
 """
 
 from __future__ import annotations
@@ -133,7 +133,7 @@ def build_tool_registry() -> dict:
                 f"Temp {s['cpu_temp_c']}°C | Uptime {s['uptime']}"
             )
         )(get_system_status()),
-        "params: keine - liefert aktuellen Systemstatus",
+        "params: none - returns the current system status",
     )
 
     if calendar_mail:
@@ -147,9 +147,9 @@ def build_tool_registry() -> dict:
 
 
 class PlannerAgent:
-    """Verallgemeinerung von task_planner.py::_plan(). Zerlegt ein
-    Freitext-Ziel in eine Liste von Tool-Schritten, basierend auf einem
-    beliebig grossen tool_hints-Katalog (siehe build_tool_registry())."""
+    """Generalization of task_planner.py::_plan(). Breaks a free-text
+    goal into a list of tool steps, based on an arbitrarily large
+    tool_hints catalog (see build_tool_registry())."""
 
     def __init__(self, max_steps: int = MAX_STEPS):
         self.max_steps = max_steps

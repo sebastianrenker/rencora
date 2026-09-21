@@ -1,4 +1,4 @@
-"""Tests fuer die zentrale Sicherheits-Policy und den Bestaetigungs-Gate im Router."""
+"""Tests for the central security policy and the confirmation gate in the router."""
 
 import asyncio
 import sys
@@ -61,7 +61,7 @@ def test_high_risk_denied_without_handler(monkeypatch):
     monkeypatch.setattr(policy, "confirmation_enforced", lambda: True)
     r = _router_with_stubs()
     out = asyncio.run(r.dispatch("dev_agent", {}))
-    assert "nicht ausgefuehrt" in out
+    assert "was not run" in out
 
 
 def test_high_risk_allowed_when_confirmed(monkeypatch):
@@ -76,7 +76,7 @@ def test_high_risk_denied_when_rejected(monkeypatch):
     r = _router_with_stubs()
     r.basi.confirm_action = lambda name, args, level: False
     out = asyncio.run(r.dispatch("computer_control", {}))
-    assert "nicht ausgefuehrt" in out
+    assert "was not run" in out
 
 
 def test_trusted_mode_allows_without_handler(monkeypatch):
@@ -94,7 +94,7 @@ def test_disabled_tool_blocked_at_dispatch(monkeypatch):
     monkeypatch.setattr(policy, "disabled_tools", lambda: frozenset({"system_status"}))
     r = _router_with_stubs()
     out = asyncio.run(r.dispatch("system_status", {}))
-    assert "deaktiviert" in out
+    assert "disabled" in out
 
 
 def test_rate_limit_blocks_after_threshold(monkeypatch):
@@ -104,7 +104,7 @@ def test_rate_limit_blocks_after_threshold(monkeypatch):
     assert asyncio.run(r.dispatch("system_status", {})) == "OK"
     assert asyncio.run(r.dispatch("system_status", {})) == "OK"
     out = asyncio.run(r.dispatch("system_status", {}))
-    assert "Rate-Limit" in out
+    assert "rate limit" in out
 
 
 def test_timeouts_configured():
@@ -123,4 +123,4 @@ def test_slow_tool_times_out(monkeypatch):
 
     r._handlers = {k: _slow for k in r._handlers}
     out = asyncio.run(r.dispatch("system_status", {}))
-    assert "Zeitlimit" in out and "abgebrochen" in out
+    assert "time limit" in out and "aborted" in out

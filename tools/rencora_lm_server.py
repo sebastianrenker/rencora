@@ -1,9 +1,8 @@
-"""RencoraLM v3 als lokaler, OpenAI-kompatibler Server (Port 5151).
+"""RencoraLM v3 as a local, OpenAI-compatible server (port 5151).
 
-Stellt /health, /v1/models und /v1/chat/completions (streaming + nicht-streaming)
-bereit, damit RENCORA sein eigenes lokales Modell nutzen kann. Reines NumPy, keine
-GPU noetig. RencoraLM v3 ist ein Textfortsetzer, kein Werkzeug-Aufrufer -> tool_calls
-bleibt leer.
+Provides /health, /v1/models and /v1/chat/completions (streaming + non-streaming)
+so RENCORA can use its own local model. Pure NumPy, no GPU needed.
+RencoraLM v3 is a text continuer, not a tool caller -> tool_calls stays empty.
 """
 
 import argparse
@@ -20,8 +19,8 @@ _ENGINE = None
 
 
 def _add_platform_to_path():
-    """rencora-platform stellt das rencora.lm-Paket bereit. Pfad ueber die
-    Umgebungsvariable RENCORA_PLATFORM oder als Nachbarordner dieses Repos."""
+    """rencora-platform provides the rencora.lm package. Path via the
+    environment variable RENCORA_PLATFORM or as a sibling folder of this repo."""
     here = Path(__file__).resolve()
     cands = []
     if os.environ.get("RENCORA_PLATFORM"):
@@ -31,24 +30,24 @@ def _add_platform_to_path():
         if (c / "rencora" / "lm").is_dir():
             sys.path.insert(0, str(c))
             return
-    raise SystemExit("rencora-platform nicht gefunden. RENCORA_PLATFORM setzen.")
+    raise SystemExit("rencora-platform not found. Set RENCORA_PLATFORM.")
 
 
-def _finde_bundle(explizit):
-    """Modell-Bundle finden. Reihenfolge: --bundle, RENCORA_LM_BUNDLE,
-    ./models/bundle_v3 neben dem Repo."""
+def _find_bundle(explicit):
+    """Find the model bundle. Order: --bundle, RENCORA_LM_BUNDLE,
+    ./models/bundle_v3 next to the repo."""
     here = Path(__file__).resolve()
     cands = []
-    if explizit:
-        cands.append(Path(explizit))
+    if explicit:
+        cands.append(Path(explicit))
     if os.environ.get("RENCORA_LM_BUNDLE"):
         cands.append(Path(os.environ["RENCORA_LM_BUNDLE"]))
     cands += [here.parents[1] / "models" / "bundle_v3", here.parents[1] / "bundle_v3"]
     for p in cands:
         if (p / "modell.npz").exists():
             return p
-    raise SystemExit("Kein RencoraLM-Bundle gefunden. --bundle PFAD oder "
-                     "RENCORA_LM_BUNDLE setzen.")
+    raise SystemExit("No RencoraLM bundle found. Set --bundle PATH or "
+                     "RENCORA_LM_BUNDLE.")
 
 
 def _lade_engine(bundle):
@@ -57,8 +56,8 @@ def _lade_engine(bundle):
     t0 = time.time()
     _ENGINE = RencoraLMEngine.lade(bundle)
     c = _ENGINE.config
-    print(f"[RencoraLM] {bundle} geladen in {time.time()-t0:.1f}s | "
-          f"Schritt {c.get('schritte')} | val_ppl {c.get('val_ppl')}", flush=True)
+    print(f"[RencoraLM] {bundle} loaded in {time.time()-t0:.1f}s | "
+          f"step {c.get('schritte')} | val_ppl {c.get('val_ppl')}", flush=True)
 
 
 def _prompt(messages):
@@ -159,7 +158,7 @@ def main():
     ap.add_argument("--bundle", default=None)
     args = ap.parse_args()
 
-    bundle = _finde_bundle(args.bundle)
+    bundle = _find_bundle(args.bundle)
     _add_platform_to_path()
     _lade_engine(bundle)
     srv = ThreadingHTTPServer((args.host, args.port), Handler)

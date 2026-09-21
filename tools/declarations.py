@@ -1,9 +1,9 @@
 """
-tools/declarations.py — Gemini-Live Tool-Schema (TOOL_DECLARATIONS).
+tools/declarations.py — Gemini Live tool schema (TOOL_DECLARATIONS).
 
-Ausgelagert aus main.py (P1 Refactoring-Plan #4). Reine Datenstruktur,
-keine main.py-Ballast mehr - main.py importiert diese Liste nur noch.
-Verhalten unveraendert: identischer Inhalt wie zuvor in main.py.
+Extracted from main.py (P1 refactoring plan #4). A pure data structure,
+no main.py ballast anymore - main.py only imports this list.
+Behavior unchanged: identical content to what was previously in main.py.
 """
 
 TOOL_DECLARATIONS = [
@@ -13,8 +13,8 @@ TOOL_DECLARATIONS = [
             "Manages open windows on the PC: list all open windows, bring a window "
             "to the front (focus), minimize, maximize, close, minimize everything, "
             "or arrange two windows side by side. Use when the user talks about "
-            "windows, e.g. 'fokussiere Chrome', 'minimiere alles', "
-            "'zeig Chrome und Word nebeneinander'."
+            "windows, e.g. 'focus Chrome', 'minimize everything', "
+            "'show Chrome and Word side by side'."
         ),
         "parameters": {
             "type": "OBJECT",
@@ -31,8 +31,8 @@ TOOL_DECLARATIONS = [
         "description": (
             "Deep file search that looks INSIDE file contents, not just filenames. "
             "Searches Documents, Desktop and Downloads. Use when the user is looking "
-            "for a file by topic or content, e.g. 'such die Datei ueber die "
-            "Steuererklaerung', 'finde meine Notizen zum Projekt X'."
+            "for a file by topic or content, e.g. 'find the file about the "
+            "tax return', 'find my notes on project X'."
         ),
         "parameters": {
             "type": "OBJECT",

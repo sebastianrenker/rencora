@@ -1,24 +1,24 @@
 """
-agents/qa_agent.py — QAAgent, generalisiert aus
+agents/qa_agent.py — QAAgent, generalized from
 actions/dev_agent.py::_classify_error/_parse_traceback/_is_rate_limit/
-_has_error (Teil 5 "QA Agent" + Teil 8 "Fehlererkennung/Selbstkorrektur" +
-Teil 13 Refactoring-Plan #7).
+_has_error (part 5 "QA Agent" + part 8 "error detection/self-correction" +
+part 13 refactoring plan #7).
 
-Der eigentliche Fix-Loop (_fix_files/_run_project/_build_project in
-dev_agent.py, der LLM-Aufrufe macht um Dateien zu reparieren) ist
-Coding-Projekt-spezifisch und bleibt bewusst in dev_agent.py - das hier
-extrahierte Stueck ist der generische, wiederverwendbare Teil: "welche Art
-von Fehler liegt vor". Das war laut Architektur-Review bereits ein gutes,
-wiederverwendbares Muster, nur hart an Python-Tracebacks/Coding-Projekte
-gebunden. QAAgent.diagnose() ist bewusst nicht auf Python-Syntax
-beschraenkt, sondern erkennt generische Fehlerkategorien (dependency,
-syntax, import, runtime) unabhaengig von der aufrufenden Aktion - z.B.
-auch fuer einen fehlgeschlagenen browser_control- oder web_search-Schritt
-im PlanningEngine-Kontext (Teil 8) nutzbar, nicht nur fuer dev_agent.py.
+The actual fix loop (_fix_files/_run_project/_build_project in
+dev_agent.py, which makes LLM calls to repair files) is coding-project-
+specific and deliberately stays in dev_agent.py - the piece extracted
+here is the generic, reusable part: "what kind of error is this". Per the
+architecture review this was already a good, reusable pattern, only
+hard-bound to Python tracebacks/coding projects. QAAgent.diagnose() is
+deliberately not limited to Python syntax, but recognizes generic error
+categories (dependency, syntax, import, runtime) independent of the
+calling action - e.g. also usable for a failed browser_control or
+web_search step in the PlanningEngine context (part 8), not only for
+dev_agent.py.
 
-dev_agent.py bleibt fast unveraendert und ruft diese Funktionen weiterhin
-unter ihren alten Namen auf (_classify_error = QAAgent().diagnose, etc.) -
-kein Verhaltenswechsel, nur Herkunft der Logik.
+dev_agent.py stays almost unchanged and still calls these functions
+under their old names (_classify_error = QAAgent().diagnose, etc.) -
+no behavior change, only the origin of the logic.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ from pathlib import Path
 
 
 class QAAgent:
-    """diagnose() ist die generalisierte Form von dev_agent.py::_classify_error
-    (nicht mehr auf Python-Tracebacks beschraenkt, siehe Modul-Docstring)."""
+    """diagnose() is the generalized form of dev_agent.py::_classify_error
+    (no longer limited to Python tracebacks, see the module docstring)."""
 
     @staticmethod
     def is_rate_limit(error: Exception) -> bool:
@@ -51,10 +51,10 @@ class QAAgent:
 
     @staticmethod
     def diagnose(output: str) -> str:
-        """Generalisierte Fehlerklassifikation (ehem. _classify_error).
-        Rein textbasiertes Pattern-Matching, unabhaengig davon, ob output
-        aus einem Python-Traceback, einer fehlgeschlagenen Tool-Ausgabe
-        oder einem anderen Aktions-Fehler stammt."""
+        """Generalized error classification (formerly _classify_error).
+        Purely text-based pattern matching, independent of whether output
+        comes from a Python traceback, a failed tool output, or another
+        action error."""
         low = output.lower()
 
         if any(x in low for x in ("no module named", "modulenotfounderror", "importerror")):

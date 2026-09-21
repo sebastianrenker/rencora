@@ -1,23 +1,23 @@
 """
-agents/router.py — AgentRouter, ersetzt den 28-Wege if/elif-Block in
-main.py::BasiLive._execute_tool durch ein Dict {tool_name: handler}
-(P1 Refactoring-Plan #5, im Architektur-Review als groesster Hebel benannt).
+agents/router.py — AgentRouter, replaces the 28-way if/elif block in
+main.py::BasiLive._execute_tool with a dict {tool_name: handler}
+(P1 refactoring plan #5, named the biggest lever in the architecture review).
 
-Reine Umstrukturierung: Jeder Handler unten ruft exakt dieselbe
-actions/*.py-Funktion mit denselben Parametern auf wie zuvor der jeweilige
-elif-Zweig in main.py. Kein Verhaltenswechsel, kein neues Feature.
+Pure restructuring: each handler below calls exactly the same
+actions/*.py function with the same parameters as the respective elif
+branch in main.py did before. No behavior change, no new feature.
 
-Vorteil gegenueber dem alten Muster: ein neues Tool braucht nur noch einen
-neuen _h_<name>-Handler + einen Dict-Eintrag in _build_handlers() - main.py
-selbst muss dafuer nicht mehr angefasst werden (ausser TOOL_DECLARATIONS,
-die weiterhin separat in tools/declarations.py liegen, und den import in
-dieser Datei).
+Advantage over the old pattern: a new tool now only needs a new
+_h_<name> handler + a dict entry in _build_handlers() - main.py itself
+no longer has to be touched for it (except TOOL_DECLARATIONS, which
+still live separately in tools/declarations.py, and the import in this
+file).
 
-Die feste Vor-/Nachbereitung pro Tool-Aufruf (Logging, Hologram-Bridge-
-Events, Exception-Handling, "save_memory"-Sonderfall mit silent-Response,
-FunctionResponse-Bau) bleibt bewusst in main.py::_execute_tool - das ist
-Orchestrierungs-Logik, kein Tool-Dispatch, und soll hier nicht dupliziert
-werden.
+The fixed pre-/post-processing per tool call (logging, hologram-bridge
+events, exception handling, the "save_memory" special case with a silent
+response, building the FunctionResponse) deliberately stays in
+main.py::_execute_tool - that is orchestration logic, not tool dispatch,
+and should not be duplicated here.
 """
 
 from __future__ import annotations
@@ -92,21 +92,21 @@ class AgentRouter:
 
         if not policy.tool_allowed(name):
             policy.audit(name, policy.risk_level(name), "blocked_disabled")
-            return (f"Tool '{name}' ist in der Konfiguration deaktiviert "
-                    "(disabled_tools) und wurde nicht ausgefuehrt.")
+            return (f"Tool '{name}' is disabled in the configuration "
+                    "(disabled_tools) and was not run.")
 
         if not policy.rate_check(name):
             policy.audit(name, policy.risk_level(name), "rate_limited")
-            return (f"Tool '{name}' wurde zu haeufig aufgerufen (Rate-Limit) "
-                    "und wurde vorerst nicht erneut ausgefuehrt.")
+            return (f"Tool '{name}' was called too often (rate limit) "
+                    "and was not run again for now.")
 
         if policy.requires_confirmation(name):
             level = policy.risk_level(name)
             approved = await self._confirm(name, args, level)
             policy.audit(name, level, "approved" if approved else "denied")
             if not approved:
-                return (f"Aktion '{name}' ist als risikoreich (Stufe {level}) eingestuft "
-                        "und wurde ohne Bestaetigung nicht ausgefuehrt.")
+                return (f"Action '{name}' is classified as risky (level {level}) "
+                        "and was not run without confirmation.")
 
         started = time.time()
         status = "success"
@@ -120,8 +120,8 @@ class AgentRouter:
             return result
         except asyncio.TimeoutError:
             status = "timeout"
-            result = (f"Aktion '{name}' hat das Zeitlimit von {int(tmo)}s "
-                      "ueberschritten und wurde abgebrochen.")
+            result = (f"Action '{name}' exceeded the time limit of {int(tmo)}s "
+                      "and was aborted.")
             return result
         except Exception:
             status = "failed"

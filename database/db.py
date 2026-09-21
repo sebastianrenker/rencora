@@ -1,12 +1,12 @@
 """
-database/db.py — sqlite3-Connection-Helper fuer RENCORA (Teil 11/12 des
-Architektur-Reviews). Ein einzelnes lokales .db-File, kein Server-Betrieb
-noetig. Laeuft im Dual-Write-Verfahren parallel zu den bestehenden JSON-
-Dateien (memory/long_term.json, memory/second_brain.json) - die JSON-
-Dateien bleiben die primaere Quelle, SQLite ergaenzt sie um strukturierte,
-abfragbare Historie (Projekte/Aufgaben/Entscheidungen/Agent-Laeufe).
+database/db.py — sqlite3 connection helper for RENCORA (part 11/12 of the
+architecture review). A single local .db file, no server operation
+needed. Runs in a dual-write scheme in parallel with the existing JSON
+files (memory/long_term.json, memory/second_brain.json) - the JSON
+files remain the primary source, SQLite complements them with structured,
+queryable history (projects/tasks/decisions/agent runs).
 
-Verwendung:
+Usage:
 
     from database.db import get_connection, init_db, record_agent_run
 
@@ -47,10 +47,10 @@ def _now_iso() -> str:
 
 @contextmanager
 def get_connection():
-    """Context-manager liefert eine sqlite3-Connection mit Row-Factory und
-    committet/schliesst automatisch. Ein Lock schuetzt vor gleichzeitigen
-    Schreibzugriffen aus mehreren Threads (main.py nutzt threading/asyncio
-    parallel)."""
+    """Context manager returning a sqlite3 connection with a row factory that
+    commits/closes automatically. A lock protects against concurrent
+    write access from multiple threads (main.py uses threading/asyncio
+    in parallel)."""
     with _lock:
         conn = sqlite3.connect(DB_PATH, timeout=10)
         conn.row_factory = sqlite3.Row
@@ -63,9 +63,8 @@ def get_connection():
 
 
 def init_db() -> None:
-    """Legt die DB-Datei + alle Tabellen an, falls noch nicht vorhanden.
-    Idempotent - kann bei jedem main.py-Start gefahrlos erneut aufgerufen
-    werden."""
+    """Creates the DB file + all tables if not already present.
+    Idempotent - can be safely called again on every main.py start."""
     global _initialized
     if _initialized:
         return
@@ -93,8 +92,8 @@ def upsert_memory(category: str, key: str, value: str) -> None:
 
 
 def insert_knowledge(source_type: str, source_ref: str, summary: str, tags: list[str] | None = None) -> int:
-    """Fuegt einen Wissenseintrag hinzu und speichert direkt seine Vektor-
-    Einbettung (Teil 6, semantische Suche). Dual-Write neben second_brain.json."""
+    """Adds a knowledge entry and directly stores its vector
+    embedding (part 6, semantic search). Dual-write alongside second_brain.json."""
     from core import embedding
     init_db()
     blob = embedding.to_blob(embedding.embed(summary))
@@ -161,11 +160,11 @@ _TODO_STATUS = ("pending", "active", "blocked", "done", "cancelled")
 def create_todo(title: str, details: str | None = None, priority: int = 1,
                 parent_id: int | None = None, depends_on: int | None = None,
                 due_at: str | None = None, recurrence: str | None = None) -> int:
-    """Legt eine Aufgabe/Subtask an (Teil 9). Gibt die neue id zurueck."""
+    """Creates a task/subtask (part 9). Returns the new id."""
     init_db()
     title = (title or "").strip()
     if not title:
-        raise ValueError("title darf nicht leer sein")
+        raise ValueError("title must not be empty")
     priority = max(0, min(3, int(priority)))
     now = _now_iso()
     with get_connection() as conn:
@@ -189,8 +188,8 @@ def get_todo(todo_id: int) -> dict | None:
 
 def list_todos(status: str | None = None, include_done: bool = False,
                parent_id: int | None = None) -> list[dict]:
-    """Listet Aufgaben. Ohne Filter: alle offenen (nicht done/cancelled),
-    nach Prioritaet absteigend, dann Alter."""
+    """Lists tasks. Without a filter: all open ones (not done/cancelled),
+    by priority descending, then age."""
     init_db()
     clauses, params = [], []
     if status:
@@ -260,7 +259,7 @@ def record_event(event_type: str, payload: dict | None = None) -> int:
 
 
 def pending_events(limit: int = 20) -> list[dict]:
-    """Noch nicht abgehandelte Ereignisse, aelteste zuerst."""
+    """Not-yet-handled events, oldest first."""
     init_db()
     with get_connection() as conn:
         rows = conn.execute(
@@ -286,8 +285,8 @@ def mark_event_handled(event_id: int) -> bool:
 
 def record_agent_run(agent: str, tool_name: str, params: dict, result: str,
                       status: str, started_at: float, finished_at: float | None = None) -> None:
-    """Protokolliert einen AgentRouter.dispatch()-Aufruf (Aufgabenhistorie,
-    siehe Teil 6/11). status muss 'success' oder 'failed' sein."""
+    """Logs an AgentRouter.dispatch() call (task history,
+    see part 6/11). status must be 'success' or 'failed'."""
     init_db()
     try:
         params_json = json.dumps(params, ensure_ascii=False, default=str)

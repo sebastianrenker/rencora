@@ -4,13 +4,13 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 block_cipher = None
 
-# ── Pakete, deren komplette Submodule/Daten mitgepackt werden müssen ───────
-# HINWEIS: "google.generativeai" wurde entfernt - keine Datei importiert es.
-# "mediapipe" ist seit der Gestensteuerung (actions/gesture_control.py)
-# wieder ECHT in Benutzung und muss samt seiner Modell-Dateien mit rein.
-# Die dicken optionalen Abhaengigkeiten (torch, tensorflow, ...) bleiben
-# trotzdem draussen - siehe _excludes unten; mediapipe braucht sie fuer
-# reines Hand-Tracking nicht.
+# ── Packages whose complete submodules/data must be bundled ───────
+# NOTE: "google.generativeai" was removed - no file imports it.
+# "mediapipe" is REALLY in use again since the gesture control
+# (actions/gesture_control.py) and must be bundled with its model files.
+# The heavy optional dependencies (torch, tensorflow, ...) still stay
+# out - see _excludes below; mediapipe does not need them for pure
+# hand tracking.
 _collect_packages = [
     "google.genai",
     "uvicorn",
@@ -18,8 +18,8 @@ _collect_packages = [
     "mediapipe",
 ]
 
-# ── Pakete, die NIE gebraucht werden und den Build unnötig aufblähen,
-#    falls sie irgendwo transitiv als optionale Abhaengigkeit auftauchen ───
+# ── Packages that are NEVER needed and needlessly bloat the build
+#    if they appear transitively somewhere as an optional dependency ───
 _excludes = [
     "torch", "torchvision", "torchaudio",
     "tensorflow",
@@ -51,7 +51,7 @@ hiddenimports += collect_submodules("actions")
 hiddenimports += collect_submodules("agents")
 hiddenimports += collect_submodules("core")
 
-# Windows-spezifische Pakete werden nur unter Windows gebraucht/gefunden.
+# Windows-specific packages are only needed/found on Windows.
 if sys.platform == "win32":
     hiddenimports += [
         "comtypes",
@@ -65,8 +65,8 @@ if sys.platform == "win32":
         "winrt",
     ]
 
-# ── Laufzeitdaten, die main.py / dashboard / actions relativ zu BASE_DIR
-#    bzw. sys.executable erwarten ──────────────────────────────────────────
+# ── Runtime data that main.py / dashboard / actions expect relative to
+#    BASE_DIR or sys.executable ──────────────────────────────────────────
 datas += [
     ("face.png",                 "."),
     ("renker_logo.png",          "."),
@@ -81,15 +81,15 @@ datas += [
     ("database/schema.sql",      "database"),
 ]
 
-# cloudflared.exe separat als Binary einbinden (kein Python-DLL, aber eine
-# ausführbare Datei, die als externer Prozess gestartet wird)
+# Include cloudflared.exe separately as a binary (not a Python DLL, but an
+# executable file that is started as an external process)
 binaries += [
     ("bin/cloudflared.exe", "bin"),
 ]
 
-# MSVC-Runtime fest einbetten, damit die App auch auf einem frisch installierten
-# Windows startet (Qt6Core braucht vcruntime140*/msvcp140; besonders
-# vcruntime140_1.dll fehlt auf sauberen Systemen oft). Sonst:
+# Embed the MSVC runtime so the app also starts on a freshly installed
+# Windows (Qt6Core needs vcruntime140*/msvcp140; especially
+# vcruntime140_1.dll is often missing on clean systems). Otherwise:
 # "ImportError: DLL load failed while importing QtCore".
 import os as _os
 _sys32 = _os.path.join(_os.environ.get("SystemRoot", r"C:\Windows"), "System32")
@@ -98,11 +98,11 @@ for _rt in ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_
     if _os.path.exists(_rt_path):
         binaries += [(_rt_path, ".")]
 
-# ICU einbetten: PyQt6 liefert kein ICU mit, Qt6Core importiert aber icuuc.dll.
-# Auf manchen Windows-Installationen fehlen die icuuc/icuin-Weiterleiter (die
-# auf die kombinierte icu.dll zeigen) -> "DLL load failed while importing
-# QtCore". Wir betten den kompletten ICU-Satz ein (Weiterleiter + echte icu.dll),
-# damit die App unabhaengig vom System-ICU startet.
+# Embed ICU: PyQt6 does not ship ICU, but Qt6Core imports icuuc.dll.
+# On some Windows installations the icuuc/icuin forwarders (which point
+# to the combined icu.dll) are missing -> "DLL load failed while importing
+# QtCore". We embed the complete ICU set (forwarders + the real icu.dll),
+# so the app starts independently of the system ICU.
 for _icu in ("icuuc.dll", "icuin.dll", "icu.dll", "msvcp_win.dll"):
     _icu_path = _os.path.join(_sys32, _icu)
     if _os.path.exists(_icu_path):

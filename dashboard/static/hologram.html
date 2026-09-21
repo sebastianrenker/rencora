@@ -48,18 +48,18 @@
   <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
 
   <div class="top">RENCORA <b>HOLOGRAMM</b></div>
-  <div id="hint">Ziehen = drehen · Rad/Kneifen = skalieren · Modell laden für eigenes 3D-Objekt</div>
-  <div id="status">bereit</div>
+  <div id="hint">Drag = rotate · Wheel/pinch = scale · Load a model for your own 3D object</div>
+  <div id="status">ready</div>
 
   <div class="bar">
-    <button id="btnLoad">MODELL LADEN</button>
+    <button id="btnLoad">LOAD MODEL</button>
     <button id="btnSpin" class="active">AUTO-DREH</button>
     <button id="btnWire">GITTER</button>
-    <button id="btnCam">KAMERA</button>
+    <button id="btnCam">CAMERA</button>
     <button id="btnHand">HANDSTEUERUNG</button>
     <button id="btnReset">RESET</button>
   </div>
-  <div id="drop">3D-MODELL HIER ABLEGEN (.glb .gltf .obj)</div>
+  <div id="drop">DROP A 3D MODEL HERE (.glb .gltf .obj)</div>
   <input type="file" id="file" accept=".glb,.gltf,.obj">
 
   <script src="/static/vendor/three.min.js"></script>
@@ -69,7 +69,7 @@
   <script>
   (function(){
     "use strict";
-    if(!window.THREE){ document.getElementById("status").textContent="3D-Bibliothek nicht geladen"; return; }
+    if(!window.THREE){ document.getElementById("status").textContent="3D library not loaded"; return; }
     var $ = function(id){ return document.getElementById(id); };
     var CY = 0x39e6ff, TE = 0x00ffc8;
 
@@ -130,14 +130,14 @@
       fit(obj);
       holo.add(obj);
       setWire(wireOn);
-      $("status").textContent = "Modell geladen";
+      $("status").textContent = "Model loaded";
     }
 
     function defaultModel(){
       var g = new THREE.IcosahedronGeometry(1.2, 1);
       var m = new THREE.Mesh(g, holoMaterial());
       setModel(m);
-      $("status").textContent = "bereit — Standard-Hologramm";
+      $("status").textContent = "ready — default hologram";
     }
 
     function setWire(on){
@@ -158,9 +158,9 @@
             setModel(obj.parse(e.target.result));
           } else {
             gltf.parse(e.target.result, "", function(g){ setModel(g.scene || g.scenes[0]); },
-              function(err){ $("status").textContent = "Fehler beim Laden"; });
+              function(err){ $("status").textContent = "Error while loading"; });
           }
-        }catch(err){ $("status").textContent = "Konnte Modell nicht lesen"; }
+        }catch(err){ $("status").textContent = "Could not read the model"; }
       };
       if(name.endsWith(".obj")) reader.readAsText(file); else reader.readAsArrayBuffer(file);
     }
@@ -182,11 +182,11 @@
     $("btnWire").addEventListener("click", function(){ setWire(!wireOn); });
     $("btnReset").addEventListener("click", function(){ holo.rotation.set(0,0,0); holo.position.y = 0; camera.position.set(0,1.2,4.2); controls.target.set(0,0,0); });
 
-    // ── Kamera-AR-Hintergrund ────────────────────────────────────────────
+    // ── Camera AR background ────────────────────────────────────────────
     var cam = $("cam"), camOn = false;
     $("btnCam").addEventListener("click", function(){
       if(camOn){ camOn=false; cam.classList.remove("on"); if(cam.srcObject){ cam.srcObject.getTracks().forEach(function(t){t.stop();}); cam.srcObject=null; } $("btnCam").classList.remove("active"); if(handOn) toggleHand(); return; }
-      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ $("status").textContent="Kamera nicht verfuegbar"; return; }
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ $("status").textContent="Camera not available"; return; }
       navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:"environment"} }, audio:false }).then(function(s){
         cam.srcObject = s; cam.classList.add("on"); camOn=true; $("btnCam").classList.add("active");
         var f = s.getVideoTracks()[0].getSettings ? s.getVideoTracks()[0].getSettings().facingMode : null;
@@ -198,7 +198,7 @@
     var proc = $("proc"), pctx = proc.getContext("2d", { willReadFrequently:true });
     var prev = null, targetRotY = 0, targetLift = 0;
     function toggleHand(){
-      if(!camOn){ $("status").textContent = "Erst Kamera aktivieren"; return; }
+      if(!camOn){ $("status").textContent = "Enable the camera first"; return; }
       handOn = !handOn; $("btnHand").classList.toggle("active", handOn);
       $("status").textContent = handOn ? "Handsteuerung aktiv — Hand bewegen: links/rechts dreht, hoch/runter hebt" : "Handsteuerung aus";
       prev = null;

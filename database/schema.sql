@@ -1,10 +1,10 @@
--- database/schema.sql — RENCORA persistentes Datenmodell (Teil 11 des
--- Architektur-Reviews). Ergaenzt die bestehenden flachen JSON-Dateien
--- (long_term.json, people.json, second_brain.json) um strukturierte,
--- abfragbare Tabellen fuer Projekte, Aufgaben, Entscheidungen, Wissen,
--- Events und Agenten-Laeufe. Migration erfolgt im Dual-Write-Verfahren:
--- bestehende JSON-Dateien bleiben unangetastet, SQLite laeuft parallel
--- mit, bis der neue Pfad verifiziert ist (kein harter Cutover).
+-- database/schema.sql — RENCORA persistent data model (part 11 of the
+-- architecture review). Complements the existing flat JSON files
+-- (long_term.json, people.json, second_brain.json) with structured,
+-- queryable tables for projects, tasks, decisions, knowledge,
+-- events and agent runs. Migration uses a dual-write scheme:
+-- the existing JSON files stay untouched, SQLite runs in parallel
+-- until the new path is verified (no hard cutover).
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS knowledge (
     source_type TEXT,            -- 'second_brain' | 'whatsapp' | 'manual'
     source_ref TEXT,             -- z.B. second_brain.json entry id
     summary TEXT,
-    embedding BLOB,               -- optionaler Vektor, spaeter fuer semantische Suche
+    embedding BLOB,               -- optional vector, later for semantic search
     tags TEXT,                    -- JSON-Array als Text
     created_at TEXT NOT NULL
 );
@@ -98,9 +98,9 @@ CREATE TABLE IF NOT EXISTS agent_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_runs_agent ON agent_runs(agent);
 
--- Nutzerseitige Aufgaben/Automatisierung (Teil 9): eigenstaendig von den
--- ziel-gebundenen internen `tasks`. Traegt Subtasks (parent_id), Prioritaet,
--- Abhaengigkeiten (depends_on) und Wiederholung.
+-- User-facing tasks/automation (part 9): standalone from the
+-- goal-bound internal `tasks`. Carries subtasks (parent_id), priority,
+-- dependencies (depends_on) and recurrence.
 CREATE TABLE IF NOT EXISTS todos (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,

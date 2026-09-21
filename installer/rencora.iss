@@ -1,6 +1,6 @@
-; RENCORA Windows-Installer (Inno Setup 6)
-; Erzeugt eine einzelne, herunterladbare RENCORA_Setup.exe aus dem
-; PyInstaller-Ordner dist\RENCORA. Baubar lokal ueber build.bat oder in CI.
+; RENCORA Windows installer (Inno Setup 6)
+; Produces a single, downloadable RENCORA_Setup.exe from the
+; PyInstaller folder dist\RENCORA. Buildable locally via build.bat or in CI.
 
 #define MyAppName "RENCORA"
 #define MyAppVersion "21.7"
@@ -31,7 +31,6 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 
 [Languages]
-Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
@@ -43,15 +42,15 @@ Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check:
 
 [Run]
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; \
-  StatusMsg: "Visual C++ Runtime wird installiert..."; Check: VCRedistNeeded
+  StatusMsg: "Installing the Visual C++ Runtime..."; Check: VCRedistNeeded
 
 [Code]
 function VCRedistNeeded: Boolean;
 var
   installed: Cardinal;
 begin
-  { True (Runtime installieren), wenn der VC++ 2015-2022 x64 Runtime-Key fehlt
-    oder als nicht installiert markiert ist. }
+  { True (install the runtime) if the VC++ 2015-2022 x64 runtime key is missing
+    or marked as not installed. }
   Result := True;
   if RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64',
        'Installed', installed) then

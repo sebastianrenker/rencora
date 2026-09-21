@@ -3,12 +3,12 @@ title RENCORA - Build (EXE + Installer)
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-where python >nul 2>&1 || (echo Python nicht gefunden. & pause & exit /b 1)
+where python >nul 2>&1 || (echo Python not found. & pause & exit /b 1)
 
 echo [1/4] Build-Werkzeuge installieren...
 python -m pip install --upgrade pyinstaller >nul
 
-echo [2/4] cloudflared beschaffen und verifizieren...
+echo [2/4] Fetching and verifying cloudflared...
 python tools\fetch_cloudflared.py || (echo cloudflared-Beschaffung fehlgeschlagen. & pause & exit /b 1)
 
 echo [3/4] RENCORA.exe bauen...
@@ -26,7 +26,7 @@ for %%P in (
 if not defined ISCC (
     echo.
     echo RENCORA.exe fertig: dist\RENCORA\RENCORA.exe
-    echo Inno Setup 6 nicht gefunden - kein Installer gebaut.
+    echo Inno Setup 6 not found - no installer built.
     echo Installieren mit:  winget install JRSoftware.InnoSetup
     pause & exit /b 0
 )

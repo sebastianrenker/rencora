@@ -145,7 +145,7 @@ addEventListener("resize", ()=>{
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// ── News: laedt Schlagzeilen ueber den RENCORA-Server (Proxy-Endpunkt) ────
+// ── News: loads headlines via the RENCORA server (proxy endpoint) ────
 function _esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
 async function loadNews(key){
@@ -154,7 +154,7 @@ async function loadNews(key){
   try {
     const r = await fetch(`/api/globe-news?country=${key}`);
     const items = await r.json();
-    if (!items.length) { box.innerHTML="<a>Keine Meldungen gefunden.</a>"; return; }
+    if (!items.length) { box.innerHTML="<a>No news found.</a>"; return; }
     document.getElementById("headline").textContent = items[0].title;
     box.innerHTML = items.map(n=>{
       const orig = n.original_title ? ` title="Original: ${_esc(n.original_title)}"` : "";

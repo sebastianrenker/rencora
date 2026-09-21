@@ -34,7 +34,7 @@
   <div id="meta">● ONLINE</div>
   <div class="bar">
     <button id="btnMode">MODUS: KERN</button>
-    <button id="btnMic">MIKROFON</button>
+    <button id="btnMic">MICROPHONE</button>
     <button id="btnFull">VOLLBILD</button>
   </div>
 <script>
@@ -59,7 +59,7 @@
   document.getElementById("btnMic").addEventListener("click", function(){
     var self=this;
     if(micOn){ micOn=false; self.classList.remove("active"); if(audioCtx){audioCtx.close();audioCtx=null;} analyser=null; return; }
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ document.getElementById("meta").textContent="Mikrofon nicht verfuegbar"; return; }
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ document.getElementById("meta").textContent="Microphone not available"; return; }
     navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(function(s){
       audioCtx=new (window.AudioContext||window.webkitAudioContext)();
       var src=audioCtx.createMediaStreamSource(s);

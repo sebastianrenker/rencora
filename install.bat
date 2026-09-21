@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 where python >nul 2>&1 || (
-    echo Python 3.11 oder 3.12 wird benoetigt und wurde nicht gefunden.
+    echo Python 3.11 or 3.12 is required and was not found.
     echo Download: https://www.python.org/downloads/
     pause & exit /b 1
 )
@@ -29,5 +29,5 @@ if not exist "config\api_keys.json" (
 
 echo.
 echo Installation abgeschlossen.
-echo Traege deinen Gemini-Schluessel in config\api_keys.json ein und starte START_RENCORA.bat
+echo Enter your Gemini key in config\api_keys.json and run START_RENCORA.bat
 pause

@@ -1,6 +1,6 @@
 @echo off
-REM RencoraLM v3 als lokalen Server starten (Port 5151), dann im UI unter
-REM Einstellungen -> Modell "RencoraLM v3" waehlen. Fenster schliessen zum Stoppen.
+REM Start RencoraLM v3 as a local server (port 5151), then in the UI under
+REM Settings -> select the "RencoraLM v3" model. Close the window to stop.
 setlocal
 python "%~dp0tools\rencora_lm_server.py" --port 5151
 pause

@@ -350,7 +350,7 @@
         <label class="btn-brain" for="brain-inp" title="Save to Second Brain">🧠</label>
         <input type="file" id="brain-inp" accept="*/*" style="display:none">
         <button id="mic-btn" onclick="doMic()" title="Voice command">🎤</button>
-        <button class="btn btn-hud" onclick="window.open('/hud','_blank')" title="Kamera-HUD">HUD</button>
+        <button class="btn btn-hud" onclick="window.open('/hud','_blank')" title="Camera HUD">HUD</button>
         <button class="btn btn-holo" onclick="window.open('/hologram','_blank')" title="3D-Hologramm">3D</button>
         <button class="btn btn-viz" onclick="window.open('/visualizer','_blank')" title="Visualizer">VIZ</button>
         <button class="btn btn-wake" id="wake" onclick="doWake()">WAKE</button>
@@ -679,8 +679,8 @@
         if (xhr.status === 200) {
           if (bar) { bar.style.width = '100%'; bar.style.background = 'var(--accent)'; }
           if (st)  { st.textContent = '🧠'; st.className = 'fc-status done'; }
-          if (lbl) lbl.textContent = 'Wird ausgewertet…';
-          toast('RENCORA wertet die Datei aus…');
+          if (lbl) lbl.textContent = 'Analyzing…';
+          toast('RENCORA is analyzing the file…');
         } else {
           let errMsg = 'Upload failed';
           try { errMsg = JSON.parse(xhr.responseText).error || errMsg; } catch {}
@@ -762,8 +762,8 @@
       ring.style.strokeDashoffset = _GAUGE_CIRC * (1 - clamped / 100);
     }
 
-    // Netzwerk-Sparkline: haelt die letzten N Messwerte im Speicher und
-    // zeichnet sie als Polyline neu — kein Chart-Framework noetig.
+    // Network sparkline: keeps the last N measurements in memory and
+    // redraws them as a polyline — no chart framework needed.
     const _NET_HISTORY = 30;
     let _netSentHist = [];
     let _netRecvHist = [];
